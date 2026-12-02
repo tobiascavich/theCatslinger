@@ -1,0 +1,42 @@
+{
+  "meta": {
+    "resolution_w": 480,
+    "resolution_h": 270,
+    "tile_size": 16,
+    "target_fps": 60
+  },
+  "player_movement": {
+    "run_speed": "TBD",
+    "gravity": "TBD",
+    "max_fall_speed": "TBD",
+    "jump_force": "TBD",
+    "dash_speed": "TBD",
+    "dash_duration_frames": "TBD",
+    "dash_cooldown_frames": "TBD",
+    "wall_slide_speed": "TBD",
+    "coyote_time_frames": "TBD",
+    "input_buffer_frames": "TBD"
+  },
+  "weapons_ranged": {
+    "revolver_base": {
+      "damage": "TBD",
+      "ammo_capacity": 6,
+      "fire_rate_frames": "TBD",
+      "reload_cooldown_frames": "TBD"
+    }
+  },
+  "weapons_melee": {
+    "melee_prototype": {
+      "damage": "TBD",
+      "startup_frames": "TBD",
+      "active_frames": "TBD",
+      "recovery_frames": "TBD"
+    }
+  },
+  "duel_qte": {
+    "countdown_min_frames": "TBD",
+    "countdown_max_frames": "TBD",
+    "cpu_reaction_frames_default": "TBD",
+    "boss_heal_pct_on_fail": "TBD"
+  }
+}
