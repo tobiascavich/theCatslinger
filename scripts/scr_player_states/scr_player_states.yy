@@ -1,0 +1,13 @@
+{
+  "$GMScript":"v1",
+  "%Name":"scr_player_states",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"scr_player_states",
+  "parent":{
+    "name":"01_Player",
+    "path":"folders/01_Player.yy",
+  },
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
+}

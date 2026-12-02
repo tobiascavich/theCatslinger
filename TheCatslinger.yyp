@@ -9,7 +9,10 @@
     "name":"Default",
   },
   "defaultScriptType":0,
-  "Folders":[],
+  "Folders":[
+    {"$GMFolder":"","%Name":"00_System","folderPath":"folders/00_System.yy","name":"00_System","resourceType":"GMFolder","resourceVersion":"2.0",},
+    {"$GMFolder":"","%Name":"01_Player","folderPath":"folders/01_Player.yy","name":"01_Player","resourceType":"GMFolder","resourceVersion":"2.0",},
+  ],
   "ForcedPrefabProjectReferences":[],
   "IncludedFiles":[
     {"$GMIncludedFile":"","%Name":"balanceamento_base.json","CopyToMask":-1,"filePath":"datafiles/config","name":"balanceamento_base.json","resourceType":"GMIncludedFile","resourceVersion":"2.0",},
@@ -21,7 +24,12 @@
   },
   "name":"TheCatslinger",
   "resources":[
+    {"id":{"name":"obj_game_controller","path":"objects/obj_game_controller/obj_game_controller.yy",},},
+    {"id":{"name":"obj_player","path":"objects/obj_player/obj_player.yy",},},
     {"id":{"name":"Room1","path":"rooms/Room1/Room1.yy",},},
+    {"id":{"name":"scr_config_loader","path":"scripts/scr_config_loader/scr_config_loader.yy",},},
+    {"id":{"name":"scr_player_states","path":"scripts/scr_player_states/scr_player_states.yy",},},
+    {"id":{"name":"scr_state_machine","path":"scripts/scr_state_machine/scr_state_machine.yy",},},
   ],
   "resourceType":"GMProject",
   "resourceVersion":"2.0",

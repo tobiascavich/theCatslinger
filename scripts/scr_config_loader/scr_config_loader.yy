@@ -1,0 +1,13 @@
+{
+  "$GMScript":"v1",
+  "%Name":"scr_config_loader",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"scr_config_loader",
+  "parent":{
+    "name":"00_System",
+    "path":"folders/00_System.yy",
+  },
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
+}
