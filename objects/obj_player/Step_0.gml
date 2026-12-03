@@ -1,11 +1,11 @@
 var _c = global.cfg.player;
 
 // 1. Leitura básica de inputs (temporária — será o Input Manager)
-input_x      = keyboard_check(vk_right) - keyboard_check(vk_left);
-jump_pressed = keyboard_check_pressed(ord("Z")) || keyboard_check_pressed(vk_space);
-jump_held    = keyboard_check(ord("Z"))         || keyboard_check(vk_space);
-dash_pressed = keyboard_check_pressed(ord("X")) || keyboard_check_pressed(vk_shift);
-dash_held    = keyboard_check(ord("X"))         || keyboard_check(vk_shift);
+input_x      = keyboard_check(ord("D")) - keyboard_check(ord("A"));
+jump_pressed = keyboard_check_pressed(ord("J")) || keyboard_check_pressed(vk_space);
+jump_held    = keyboard_check(ord("J"))         || keyboard_check(vk_space);
+dash_pressed = keyboard_check_pressed(ord("K")) || keyboard_check_pressed(vk_shift);
+dash_held    = keyboard_check(ord("K"))         || keyboard_check(vk_shift);
 
 // 2. Sensores de ambiente (posição inteira => leitura exata de 1px)
 on_ground = place_meeting(x, y + 1, solids);
@@ -42,3 +42,6 @@ if (_my != 0) {
     var _hit_y = move_and_collide(0, _my, solids, abs(_my), undefined, undefined, 0, -1);
     if (array_length(_hit_y) > 0) { vsp = 0; y_rem = 0; }
 }
+
+// 6. Espelhamento visual temporário (placeholder)
+image_xscale = facing;

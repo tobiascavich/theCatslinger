@@ -2,7 +2,7 @@
 
 ## Checkpoint 1: Protótipo Jogável (Greybox)
 **Critérios de Pronto:**
-- [ ] Projeto configurado em 480x270 (tiles 16x16) com leitura de `balanceamento_base.json`.
+- [x] Projeto configurado em 480x270 (tiles 16x16) com leitura de `balanceamento_base.json`.
 - [ ] FSM completa de movimentação (`Run`, `Jump`, `Dash`, `WallSlide`, `WallJump`) com Coyote Time e Input Buffer.
 - [ ] Colisão de terreno via Tilemap (`move_and_collide`) + Hitbox/Hurtbox separadas.
 - [ ] Revólver de 6 tiros funcional (disparo + cooldown de recarga).

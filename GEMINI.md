@@ -4,6 +4,7 @@
 - **Engine:** GameMaker Studio 2 (GML moderno)
 - **Gênero:** Action-platformer / Run and Gun 2D
 - **Resolução Base:** 480x270 (16:9) | **Tile Size:** 16x16 | **FPS:** 60
+- **Escala Visual (Opção A — estilo Mega Man X / Gunvolt):** Personagem jogável com ~40–48px de altura (15%–18% da tela) em canvas `64x64`, origem `BottomCentre` (`32, 64`) e máscara física simétrica `18x40px` (~1,1 × 2,5 tiles). Passagens mínimas recomendadas: ≥ 3–4 tiles de altura.
 
 ## Fluxo Obrigatório antes de Codar
 1. Leia `/docs/dev_status.md` para saber o estado atual do projeto e pendências.
