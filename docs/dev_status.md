@@ -1,6 +1,6 @@
 # dev_status.md — Estado Atual de The Catslinger
 
-_Última atualização: 2026-12-02_
+_Última atualização: 2026-12-03_
 
 ## Concluído
 - **Estrutura de pastas (Asset Browser):** `00_System`, `01_Player` e `02_Greybox`.
@@ -9,8 +9,10 @@ _Última atualização: 2026-12-02_
   - `scr_state_machine` — `StateMachine(_owner)` desacoplada de herança entre scripts (`add`, `change(_name, _force)`, `step`, `is_in`, `previous_name`, `time_in_state`). Hooks `enter`/`step`/`leave` garantidos uma única vez em `add()` (percorrendo `static_get`), zero checagens por frame.
   - `obj_game_controller` (Persistent, singleton) — carrega config, configura display pixel-perfect (`480x270` escalado inteiro na janela, `application_surface` + GUI em `480x270`, `gpu_set_texfilter(false)`, centralização no `Alarm 0`), câmera suave pixel-snapped seguindo `obj_player` (`Room Start` / `End Step`), atalhos `F3` (debug HUD) e `R` (`room_restart()`).
 - **01_Player**
-  - `scr_player_states` — base autocontida `PlayerState()` (`name`, `uses_gravity`, `enter`/`step`/`leave` no-op e helpers compartilhados `air_control`, `ground_control`, `apply_jump_cut`, `try_dash`, `try_wall_jump`, `try_wall_slide`, `land`) e estados `Idle`, `Run`, `Jump`, `Fall`, `Dash`, `WallSlide`, `WallJump` herdando no mesmo script.
-  - `obj_player` — sprite placeholder atribuído (`spr_player_placeholder`, 64x64 / ~44px visual, origem BottomCentre 32x64, máscara manual simétrica 18x40), Create (config defensiva, `solids` como array, variáveis sub-pixel, registro da FSM) e Step (inputs temporários WASD + J/Espaço + K/Shift → sensores → gravidade por flag → FSM → movimento sub-pixel com `move_and_collide` + `image_xscale = facing`).
+  - `scr_player_states` — base autocontida `PlayerState()` (`name`, `uses_gravity`, `enter`/`step`/`leave` no-op e helpers compartilhados `air_control`, `ground_control`, `apply_jump_cut`, `try_dash`, `try_wall_jump`, `try_wall_slide`, `land`) e estados `Idle`, `Run`, `Jump`, `Fall`, `Dash`, `WallSlide`, `WallJump` herdando no mesmo script, cada um disparando sua animação via `_p.anim_play(...)` no `enter`.
+  - `spr_player_mask` (`64x64`, origem `BottomCentre 32x64`, máscara manual simétrica `14x30`: `x=25..38, y=34..63`) — máscara física dedicada e imutável em `spriteMaskId`/`mask_index` do `obj_player`.
+  - Sprites dummy animados (extraídos de `2D-Pixel-Art-Character-Template` em **1:1 nativo**, 29px visuais sem mixels dentro de canvas `64x64`, `BottomCentre 32x64`, alinhados à Opção A revisada): `spr_player_idle` (10f, 10 FPS), `spr_player_run` (8f, 14 FPS), `spr_player_jump` (3f, 14 FPS), `spr_player_fall` (3f, 12 FPS), `spr_player_dash` (5f, 20 FPS) e `spr_player_wall_slide` (3f, 10 FPS, borda alinhada à parede em `x=25`).
+  - `obj_player` — `spriteId = spr_player_idle`, `spriteMaskId = spr_player_mask`, Create (config defensiva, `solids` como array, variáveis sub-pixel, controlador `anim_play(_sprite, _loop, _force)`, registro da FSM), Step (inputs temporários WASD + J/Espaço + K/Shift → sensores → gravidade por flag → FSM → movimento sub-pixel com `move_and_collide` + `image_xscale = facing`) e `Other_7` (Animation End travando animações one-shot no último frame).
 - **02_Greybox (Setup Base — Validado no F5)**
   - `options/windows`: `interpolate_pixels = false`, `allow_fullscreen_switching = true` (FPS já em `60` em `options/main`).
   - `spr_player_placeholder` (64x64, altura visual ~44px estilo Mega Man X/Gunvolt, BottomCentre 32x64, máscara 18x40) e `spr_tiles_greybox` (64x16 — 4 tiles de 16x16: vazio, chão, parede, plataforma).
@@ -28,21 +30,22 @@ _Última atualização: 2026-12-02_
 - Extras alinhados ao pilar "Mobilidade Precisa": `enter` aplica velocidade no mesmo frame (sem 1 frame de atraso), dash-jump com momentum, dash-wall-jump, dash a partir da parede sai para fora, wall slide vira a personagem para fora (preparação para o combate).
 - Chaves novas no JSON (como `"TBD"`): `jump_cut_multiplier`, `air_dash_max`, `wall_jump_hspeed`, `wall_jump_lock_frames`.
 
-## Decisões de Playtest (2026-12-02)
+## Decisões de Playtest (2026-12-02 / revisão 2026-12-03)
 - **Setup validado no F5:** movimentação responsiva no estilo Mega Man moderno; 1º critério do Checkpoint 1 marcado como concluído.
-- **Escala adotada (Opção A):** manter `480x270` (`16x16` tiles) e subir a personagem para `~40–48px` de altura (15%–18% da tela, canvas `64x64`, máscara `18x40px`), fugindo da proporção 8-bit e mirando Mega Man X / Azure Striker Gunvolt.
+- **Escala adotada (Opção A revisada — 2026-12-03):** manter `480x270` (`16x16` tiles, 4× exato em 1080p e 8× em 4K) e ajustar a personagem para **~32–36px** de altura visual (**12%–13,3%** da tela, estilo *Gravity Circuit* / *Mega Man X* em 16:9; dummy 1:1 em 29px sem mixels), mantendo canvas `64x64` (`BottomCentre 32x64`) para folga de armas/melee e máscara física simétrica `14x30px`. Garante hierarquia clara de tamanhos (inimigos comuns `~18–26px` < Catslinger `~32–36px` < chefões Wild Bunch `~50–68px` < Anubis `~72–96px`), amplo FOV horizontal (30 tiles) e custo de pixel art viável.
 - **Calibragem de velocidade em espera:** segurar ajustes de `run_speed`/`dash_speed`/`jump_force` até testar com o sprite dummy animado.
 
 ## Pendências / Próximos Passos
-- [ ] Revalidar proporção em tela no **F5** com o novo placeholder `64x64` em `rm_test_greybox`.
-- [ ] Integrar o sprite dummy animado do player (canvas `64x64`, origem `BottomCentre`) + controlador de animações por estado da FSM.
+- [x] Integrar o sprite dummy animado do player (canvas `64x64`, origem `BottomCentre`, 1:1 nativo na Opção A revisada) + máscara fixa `spr_player_mask` (`14x30`) + controlador de animações por estado da FSM.
+- [ ] Validar no **F5** as animações dummy 1:1 (loop/one-shot, `WallSlide` encostado na parede, `Dash`, `Jump`/`Fall`) e a nova proporção (`~12%–13%` da tela) em `rm_test_greybox`.
 - [ ] Calibrar os valores `TBD` de movimentação com o sprite animado (planilha → `balanceamento_base.json`).
 - [ ] Input Manager centralizado (teclado + gamepad) com Coyote Time e Input Buffering (`coyote_time_frames`, `input_buffer_frames` já estão em `global.cfg`).
-- [ ] Estado `Hurt` (herdando `PlayerState`) e `DuelQTE`; sistema de Hitbox/Hurtbox separado da máscara física.
+- [ ] Estado `Hurt` (herdando `PlayerState`) e `DuelQTE`; sistema de Hitbox/Hurtbox separado da máscara física (importar sprites dummy de `Hurt`, `Death`, `Shoot Idle/Run` e `Melee` do pacote `2D-Pixel-Art-Character-Template`).
 - [ ] Combate do Checkpoint 1: Revólver de 6 tiros (disparo + cooldown de recarga) e ataque corpo-a-corpo em botão dedicado.
 
 ## Observações Técnicas
-- O MCP do GameMaker não aceita nomes de pasta que começam com dígito; as pastas foram criadas como `System`/`Player`/`Greybox` e renomeadas para `00_System`/`01_Player`/`02_Greybox` diretamente nos arquivos `.yyp`, `.resource_order` e `.yy`.
+- O MCP do GameMaker não aceita nomes de pasta que começam com dígito; as pastas foram criadas como `System`/`Player`/`Greybox` e renomeadas para `00_System`/`01_Player`/`02_Greybox` diretamente nos arquivos `.yyp`, `.resource_order` e `.yy`. Novos recursos criados via MCP entram na raiz e têm o `parent` ajustado para `folders/01_Player.yy` no `.yy`.
+- O comando `sprite_addframe` do MCP com `FRAME: LAST` insere os `Keyframes` da `sequence` em ordem invertida (`frameN..frame0`); após importar múltiplos frames, sempre verificar/reordenar `Key 0..N-1 → frame0..frame(N-1)` no `.yy`.
 - `exit` é palavra reservada em GML: nunca usar como nome de membro de struct.
 - **Herança entre scripts (`GM1054`):** evitar `: Parent()` entre arquivos `.gml` diferentes — o GameMaker ordena recursos alfabeticamente (`scr_player_states` antes de `scr_state_machine`) e o Feather pode falhar ao resolver a herança ou ao reindexar edições externas. Cada domínio (`PlayerState`, futuros `EnemyState`/`BossState`/`DuelState`) mantém sua base autocontida no próprio script.
 - **Compilação e colisão validadas no F5:** `move_and_collide` com `max_x_move`/`max_y_move = 0` e acumuladores sub-pixel rodou limpo e responsivo na arena greybox.

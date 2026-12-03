@@ -11,6 +11,7 @@
 ///   Inputs:   input_x, jump_pressed, jump_held, dash_pressed, dash_held
 ///   Sensores: on_ground, on_wall (-1 esquerda | 0 | 1 direita)
 ///   Físicos:  hsp, vsp, facing, air_speed, dash_cd, air_dashes_left, fsm
+///   Visual:   anim_play(_sprite, _loop = true, _force = false)
 
 // =============================================================================
 // BASE COMPARTILHADA
@@ -75,6 +76,7 @@ function PlayerStateIdle() : PlayerState() constructor {
     static enter = function(_p) {
         _p.hsp       = 0;
         _p.air_speed = global.cfg.player.run_speed;
+        _p.anim_play(spr_player_idle, true);
     };
 
     static step = function(_p) {
@@ -89,6 +91,7 @@ function PlayerStateRun() : PlayerState() constructor {
     static enter = function(_p) {
         _p.air_speed = global.cfg.player.run_speed;
         ground_control(_p); // Move já no frame da troca
+        _p.anim_play(spr_player_run, true);
     };
 
     static step = function(_p) {
@@ -111,6 +114,7 @@ function PlayerStateJump() : PlayerState() constructor {
         jump_cut_done = false;
         _p.vsp = global.cfg.player.jump_force;
         air_control(_p); // air_speed é preservado (dash-jump mantém dash_speed)
+        _p.anim_play(spr_player_jump, false);
     };
 
     static step = function(_p) {
@@ -124,6 +128,10 @@ function PlayerStateJump() : PlayerState() constructor {
 }
 
 function PlayerStateFall() : PlayerState() constructor {
+    static enter = function(_p) {
+        _p.anim_play(spr_player_fall, false);
+    };
+
     static step = function(_p) {
         air_control(_p);
 
@@ -153,6 +161,7 @@ function PlayerStateDash() : PlayerState() constructor {
         _p.facing = dir;
         _p.vsp    = 0;
         _p.hsp    = dir * global.cfg.player.dash_speed;
+        _p.anim_play(spr_player_dash, false, true);
     };
 
     static step = function(_p) {
@@ -202,6 +211,7 @@ function PlayerStateWallSlide() : PlayerState() constructor {
         _p.air_dashes_left = _c.air_dash_max; // Tocar a parede recarrega o dash aéreo
         _p.vsp             = min(_p.vsp, _c.wall_slide_speed);
         _p.facing          = -_p.on_wall;     // Vira para fora: pronta para atirar
+        _p.anim_play(spr_player_wall_slide, false);
     };
 
     static step = function(_p) {
@@ -231,6 +241,7 @@ function PlayerStateWallJump() : PlayerState() constructor {
         _p.air_dashes_left = _c.air_dash_max;
         // Segurar dash no wall jump = dash-wall-jump (herda dash_speed no ar).
         _p.air_speed       = _p.dash_held ? _c.dash_speed : _c.run_speed;
+        _p.anim_play(spr_player_jump, false, true);
     };
 
     static step = function(_p) {

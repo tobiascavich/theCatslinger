@@ -43,5 +43,5 @@ if (_my != 0) {
     if (array_length(_hit_y) > 0) { vsp = 0; y_rem = 0; }
 }
 
-// 6. Espelhamento visual temporário (placeholder)
+// 6. Espelhamento visual (mask_index 14x30 é simétrica em xorigin=32)
 image_xscale = facing;

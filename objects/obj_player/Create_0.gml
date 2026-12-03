@@ -37,6 +37,22 @@ jump_held    = false;
 dash_pressed = false;
 dash_held    = false;
 
+// --- Animação ----------------------------------------------------------------
+// Máscara física fixa em spr_player_mask (14x30): trocar sprite nunca altera colisão.
+mask_index = spr_player_mask;
+anim_loop  = true;
+
+anim_play = function(_sprite, _loop = true, _force = false) {
+    if (sprite_index == _sprite && !_force) {
+        anim_loop = _loop;
+        return;
+    }
+    sprite_index = _sprite;
+    image_index  = 0;
+    image_speed  = 1;
+    anim_loop    = _loop;
+};
+
 // --- FSM ---------------------------------------------------------------------
 fsm = new StateMachine(id);
 fsm.add("Idle",      new PlayerStateIdle())
