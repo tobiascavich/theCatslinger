@@ -13,8 +13,8 @@
   "name":"obj_game_controller",
   "overriddenProperties":[],
   "parent":{
-    "name":"00_System",
-    "path":"folders/00_System.yy",
+    "name":"Objects",
+    "path":"folders/00_System/Objects.yy",
   },
   "parentObjectId":null,
   "persistent":true,

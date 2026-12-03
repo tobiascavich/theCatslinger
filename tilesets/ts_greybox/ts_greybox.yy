@@ -12,8 +12,8 @@
   "out_tilehborder":2,
   "out_tilevborder":2,
   "parent":{
-    "name":"02_Greybox",
-    "path":"folders/02_Greybox.yy",
+    "name":"Tilesets",
+    "path":"folders/02_Greybox/Tilesets.yy",
   },
   "resourceType":"GMTileSet",
   "resourceVersion":"2.0",

@@ -28,8 +28,8 @@
   ],
   "name":"rm_test_greybox",
   "parent":{
-    "name":"02_Greybox",
-    "path":"folders/02_Greybox.yy",
+    "name":"Rooms",
+    "path":"folders/02_Greybox/Rooms.yy",
   },
   "parentRoom":null,
   "physicsSettings":{

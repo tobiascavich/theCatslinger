@@ -25,8 +25,8 @@
   "nineSlice":null,
   "origin":7,
   "parent":{
-    "name":"02_Greybox",
-    "path":"folders/02_Greybox.yy",
+    "name":"Sprites",
+    "path":"folders/02_Greybox/Sprites.yy",
   },
   "preMultiplyAlpha":false,
   "resourceType":"GMSprite",

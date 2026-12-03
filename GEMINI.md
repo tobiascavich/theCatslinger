@@ -22,3 +22,7 @@
 - Objetos: `obj_` | Sprites: `spr_` | Scripts: `scr_` | Rooms: `rm_` | Sons: `snd_` | Tilesets: `ts_` | Shaders: `shd_`
 - Variáveis e funções: `snake_case`
 - Construtores/Structs: `PascalCase`
+
+## Organização do Asset Browser
+- **Domínios gerais:** `<Pasta_Pai>/{Objects, Sprites, Scripts, ...}` — cada pasta pai (ex.: `00_System`, `01_Player`, `02_Greybox`) separa seus recursos em subpastas por tipo (`Objects`, `Sprites`, `Scripts`, e outras quando necessário, como `Rooms` e `Tilesets`).
+- **Inimigos e Chefões (nível extra por entidade):** `<Pasta_Pai>/<Nome_do_Inimigo>/{Objects, Sprites, Scripts, ...}` — criar apenas as subpastas necessárias para cada inimigo/chefão.

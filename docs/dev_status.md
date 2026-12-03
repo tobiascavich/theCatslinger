@@ -3,7 +3,11 @@
 _Última atualização: 2026-12-03_
 
 ## Concluído
-- **Estrutura de pastas (Asset Browser):** `00_System`, `01_Player` e `02_Greybox`.
+- **Estrutura de pastas (Asset Browser):**
+  - `00_System` → `Objects`, `Scripts`, `Sprites`
+  - `01_Player` → `Objects`, `Scripts`, `Sprites`
+  - `02_Greybox` → `Rooms`, `Sprites`, `Tilesets`
+  - *(Regra para futuros inimigos/chefões: `<Pasta_Pai>/<Nome_do_Inimigo>/{Objects, Sprites, Scripts, ...}` criando apenas as subpastas necessárias.)*
 - **00_System**
   - `scr_config_loader` — `config_load()` lê `config/balanceamento_base.json` (Included File) e popula `global.cfg` (`meta`, `player`, `revolver`) com fallbacks para valores `"TBD"`/ausentes.
   - `scr_state_machine` — `StateMachine(_owner)` desacoplada de herança entre scripts (`add`, `change(_name, _force)`, `step`, `is_in`, `previous_name`, `time_in_state`). Hooks `enter`/`step`/`leave` garantidos uma única vez em `add()` (percorrendo `static_get`), zero checagens por frame.
