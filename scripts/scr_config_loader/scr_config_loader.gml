@@ -24,10 +24,17 @@ function config_load(_filepath = "config/balanceamento_base.json") {
         return (is_numeric(_v)) ? real(_v) : _default;
     };
 
-    var _pm = _raw[$ "player_movement"];
-    var _rv = is_struct(_raw[$ "weapons_ranged"]) ? _raw.weapons_ranged[$ "revolver_base"] : undefined;
+    var _meta = _raw[$ "meta"];
+    var _pm   = _raw[$ "player_movement"];
+    var _rv   = is_struct(_raw[$ "weapons_ranged"]) ? _raw.weapons_ranged[$ "revolver_base"] : undefined;
 
     global.cfg = {
+        meta: {
+            resolution_w: _val(_meta, "resolution_w", 480),
+            resolution_h: _val(_meta, "resolution_h", 270),
+            tile_size:    _val(_meta, "tile_size", 16),
+            target_fps:   _val(_meta, "target_fps", 60)
+        },
         player: {
             run_speed:            _val(_pm, "run_speed", 2.8),
             gravity:              _val(_pm, "gravity", 0.35),
