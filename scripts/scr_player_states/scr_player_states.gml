@@ -2,16 +2,19 @@
 ///
 /// Pilar "Mobilidade Precisa": toda troca de estado aplica a velocidade já no
 /// próprio frame (via enter) — nenhum estado espera o próximo Step para reagir.
+/// Suporta Coyote Time (chão e parede) e Input Buffering (pulo e dash).
 ///
 /// Fluxo:
 ///   Idle <-> Run -> Jump -> Fall -> WallSlide -> WallJump
 ///     \______\_____\______\__________\___________-> Dash (chão / ar, limitado)
 ///
 /// Contrato com o dono (_p = obj_player):
-///   Inputs:   input_x, jump_pressed, jump_held, dash_pressed, dash_held
-///   Sensores: on_ground, on_wall (-1 esquerda | 0 | 1 direita)
-///   Físicos:  hsp, vsp, facing, air_speed, dash_cd, air_dashes_left, fsm
-///   Visual:   anim_play(_sprite, _loop = true, _force = false)
+///   Inputs:    input_x, input_y, jump_pressed, jump_held, jump_buffered,
+///              dash_pressed, dash_held, dash_buffered, consume_jump(), consume_dash()
+///   Sensores:  on_ground, on_wall (-1 esquerda | 0 | 1 direita)
+///   Game Feel: coyote_timer, wall_coyote_timer, last_wall_dir
+///   Físicos:   hsp, vsp, facing, air_speed, dash_cd, air_dashes_left, fsm
+///   Visual:    anim_play(_sprite, _loop = true, _force = false)
 
 // =============================================================================
 // BASE COMPARTILHADA
@@ -47,15 +50,30 @@ function PlayerState() constructor {
 
     // --- Transições reutilizáveis (retornam true se trocaram de estado) -------
 
+    /// Pulo normal ou via Coyote Time (chão ou até coyote_time_frames após sair de uma borda).
+    static try_ground_jump = function(_p) {
+        if (!_p.jump_buffered || (!_p.on_ground && _p.coyote_timer <= 0)) return false;
+        _p.consume_jump();
+        _p.coyote_timer = 0;
+        return _p.fsm.change("Jump");
+    };
+
+    /// Dash no chão ou aéreo limitado (aceita Input Buffer se apertado antes do cooldown zerar).
     static try_dash = function(_p) {
-        if (!_p.dash_pressed || _p.dash_cd > 0) return false;
+        if (!_p.dash_buffered || _p.dash_cd > 0) return false;
         if (!_p.on_ground && _p.air_dashes_left <= 0) return false;
+        _p.consume_dash();
         return _p.fsm.change("Dash");
     };
 
-    /// Wall jump a partir de qualquer estado aéreo encostado na parede (estilo Mega Man X).
+    /// Wall jump a partir de qualquer estado aéreo encostado na parede ou no Wall Coyote Time.
     static try_wall_jump = function(_p) {
-        if (!_p.jump_pressed || _p.on_ground || _p.on_wall == 0) return false;
+        if (!_p.jump_buffered || _p.on_ground) return false;
+        var _wall = (_p.on_wall != 0) ? _p.on_wall : ((_p.wall_coyote_timer > 0) ? _p.last_wall_dir : 0);
+        if (_wall == 0) return false;
+        _p.consume_jump();
+        _p.coyote_timer      = 0;
+        _p.wall_coyote_timer = 0;
         return _p.fsm.change("WallJump", true);
     };
 
@@ -64,7 +82,14 @@ function PlayerState() constructor {
         return _p.fsm.change("WallSlide");
     };
 
+    /// Aterrissagem: se houver pulo no buffer, salta imediatamente no mesmo frame (0 atraso).
     static land = function(_p) {
+        if (_p.jump_buffered) {
+            _p.consume_jump();
+            _p.coyote_timer = 0;
+            _p.air_speed    = global.cfg.player.run_speed;
+            return _p.fsm.change("Jump");
+        }
         return _p.fsm.change((_p.input_x != 0) ? "Run" : "Idle");
     };
 }
@@ -80,10 +105,10 @@ function PlayerStateIdle() : PlayerState() constructor {
     };
 
     static step = function(_p) {
-        if (!_p.on_ground)    { _p.fsm.change("Fall"); return; }
-        if (_p.jump_pressed)  { _p.fsm.change("Jump"); return; }
-        if (try_dash(_p))     return;
-        if (_p.input_x != 0)  { _p.fsm.change("Run");  return; }
+        if (try_ground_jump(_p)) return;
+        if (!_p.on_ground)       { _p.fsm.change("Fall"); return; }
+        if (try_dash(_p))        return;
+        if (_p.input_x != 0)     { _p.fsm.change("Run");  return; }
     };
 }
 
@@ -97,10 +122,10 @@ function PlayerStateRun() : PlayerState() constructor {
     static step = function(_p) {
         ground_control(_p);
 
-        if (!_p.on_ground)    { _p.fsm.change("Fall"); return; }
-        if (_p.jump_pressed)  { _p.fsm.change("Jump"); return; }
-        if (try_dash(_p))     return;
-        if (_p.input_x == 0)  { _p.fsm.change("Idle"); return; }
+        if (try_ground_jump(_p)) return;
+        if (!_p.on_ground)       { _p.fsm.change("Fall"); return; }
+        if (try_dash(_p))        return;
+        if (_p.input_x == 0)     { _p.fsm.change("Idle"); return; }
     };
 }
 
@@ -111,8 +136,9 @@ function PlayerStateJump() : PlayerState() constructor {
     jump_cut_done = false;
 
     static enter = function(_p) {
-        jump_cut_done = false;
-        _p.vsp = global.cfg.player.jump_force;
+        jump_cut_done   = false;
+        _p.coyote_timer = 0;
+        _p.vsp          = global.cfg.player.jump_force;
         air_control(_p); // air_speed é preservado (dash-jump mantém dash_speed)
         _p.anim_play(spr_player_jump, false);
     };
@@ -135,10 +161,11 @@ function PlayerStateFall() : PlayerState() constructor {
     static step = function(_p) {
         air_control(_p);
 
-        if (_p.on_ground)      { land(_p); return; }
-        if (try_wall_jump(_p)) return;
-        if (try_dash(_p))      return;
-        if (try_wall_slide(_p)) return;
+        if (_p.on_ground)        { land(_p); return; }
+        if (try_ground_jump(_p)) return; // Coyote Time ao sair de uma borda
+        if (try_wall_jump(_p))   return;
+        if (try_dash(_p))        return;
+        if (try_wall_slide(_p))  return;
     };
 }
 
@@ -156,7 +183,10 @@ function PlayerStateDash() : PlayerState() constructor {
         else dir = (_p.input_x != 0) ? _p.input_x : _p.facing;
 
         started_grounded = _p.on_ground;
-        if (!started_grounded) _p.air_dashes_left--;
+        if (!started_grounded) {
+            _p.air_dashes_left--;
+            _p.coyote_timer = 0;
+        }
 
         _p.facing = dir;
         _p.vsp    = 0;
@@ -169,15 +199,17 @@ function PlayerStateDash() : PlayerState() constructor {
         _p.vsp = 0;
         _p.hsp = dir * _c.dash_speed;
 
-        // Dash-jump: pulo no chão durante o dash herda a velocidade do dash.
-        if (_p.jump_pressed && _p.on_ground) {
-            _p.air_speed = _c.dash_speed;
+        // Dash-jump: pulo no chão (ou via Coyote/Buffer) durante o dash herda dash_speed.
+        if (_p.jump_buffered && (_p.on_ground || _p.coyote_timer > 0)) {
+            _p.consume_jump();
+            _p.coyote_timer = 0;
+            _p.air_speed    = _c.dash_speed;
             _p.fsm.change("Jump");
             return;
         }
         if (try_wall_jump(_p)) return;
 
-        // Saiu de uma borda durante dash no chão: cai mantendo o momentum.
+        // Saiu de uma borda durante dash no chão: cai mantendo momentum (e Coyote Time).
         if (started_grounded && !_p.on_ground) {
             _p.air_speed = _c.dash_speed;
             _p.fsm.change("Fall");
@@ -215,7 +247,7 @@ function PlayerStateWallSlide() : PlayerState() constructor {
     };
 
     static step = function(_p) {
-        if (_p.on_ground)                                 { _p.fsm.change("Idle"); return; }
+        if (_p.on_ground)                                 { land(_p); return; }
         if (_p.on_wall == 0 || _p.input_x != _p.on_wall)  { _p.fsm.change("Fall"); return; }
         if (try_wall_jump(_p)) return;
         if (try_dash(_p))      return;
@@ -232,8 +264,12 @@ function PlayerStateWallJump() : PlayerState() constructor {
 
     static enter = function(_p) {
         var _c = global.cfg.player;
-        jump_cut_done = false;
-        kick_dir      = -_p.on_wall;
+        var _wall = (_p.on_wall != 0) ? _p.on_wall : _p.last_wall_dir;
+
+        jump_cut_done        = false;
+        kick_dir             = (_wall != 0) ? -_wall : _p.facing;
+        _p.coyote_timer      = 0;
+        _p.wall_coyote_timer = 0;
 
         _p.facing          = kick_dir;
         _p.vsp             = _c.jump_force;

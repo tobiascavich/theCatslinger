@@ -1,5 +1,6 @@
-// --- Config: remove dependência da ordem de criação na room ---------------
+// --- Config & Input: remove dependência da ordem de criação na room ----------
 if (!variable_global_exists("cfg")) config_load();
+input_init();
 
 // --- Colisão de terreno (Tile Layer "Tiles_Solid") ---------------------------
 // Array de alvos: hoje só o tilemap, futuramente plataformas móveis/objetos sólidos.
@@ -25,17 +26,35 @@ y      = round(y);
 on_ground = false;
 on_wall   = 0; // -1 parede à esquerda | 0 nenhuma | 1 parede à direita
 
-// --- Recursos de mobilidade --------------------------------------------------
-air_speed       = global.cfg.player.run_speed; // Vira dash_speed após dash-jump
-dash_cd         = 0;
-air_dashes_left = global.cfg.player.air_dash_max;
+// --- Recursos de mobilidade & Game Feel (Coyote Time / Buffer) ---------------
+air_speed         = global.cfg.player.run_speed; // Vira dash_speed após dash-jump
+dash_cd           = 0;
+air_dashes_left   = global.cfg.player.air_dash_max;
+coyote_timer      = 0; // Tolerância para pular logo após sair de uma borda
+wall_coyote_timer = 0; // Tolerância para wall-jump logo após desencostar da parede
+last_wall_dir     = 0; // -1 | 0 | 1 — direção da última parede tocada
 
-// --- Inputs temporários (serão substituídos pelo Input Manager com Coyote/Buffer)
-input_x      = 0;
-jump_pressed = false;
-jump_held    = false;
-dash_pressed = false;
-dash_held    = false;
+// --- Snapshot de inputs (alimentado por global.input no Step) ----------------
+input_x       = 0;
+input_y       = 0;
+jump_pressed  = false;
+jump_held     = false;
+jump_buffered = false;
+dash_pressed  = false;
+dash_held     = false;
+dash_buffered = false;
+
+consume_jump = function() {
+    global.input.consume("jump");
+    jump_buffered = false;
+    jump_pressed  = false;
+};
+
+consume_dash = function() {
+    global.input.consume("dash");
+    dash_buffered = false;
+    dash_pressed  = false;
+};
 
 // --- Animação ----------------------------------------------------------------
 // Máscara física fixa em spr_player_mask (14x30): trocar sprite nunca altera colisão.

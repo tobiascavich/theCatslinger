@@ -1,18 +1,36 @@
 var _c = global.cfg.player;
 
-// 1. Leitura básica de inputs (temporária — será o Input Manager)
-input_x      = keyboard_check(ord("D")) - keyboard_check(ord("A"));
-jump_pressed = keyboard_check_pressed(ord("J")) || keyboard_check_pressed(vk_space);
-jump_held    = keyboard_check(ord("J"))         || keyboard_check(vk_space);
-dash_pressed = keyboard_check_pressed(ord("K")) || keyboard_check_pressed(vk_shift);
-dash_held    = keyboard_check(ord("K"))         || keyboard_check(vk_shift);
+// 1. Leitura centralizada de inputs (teclado + gamepad + buffers atualizados no Begin Step)
+input_x       = global.input.move_x;
+input_y       = global.input.move_y;
+jump_pressed  = global.input.pressed("jump");
+jump_held     = global.input.held("jump");
+jump_buffered = global.input.buffered("jump");
+dash_pressed  = global.input.pressed("dash");
+dash_held     = global.input.held("dash");
+dash_buffered = global.input.buffered("dash");
 
-// 2. Sensores de ambiente (posição inteira => leitura exata de 1px)
+// 2. Sensores de ambiente (posição inteira => leitura exata de 1px) + timers de Game Feel
 on_ground = place_meeting(x, y + 1, solids);
 on_wall   = place_meeting(x + 1, y, solids) - place_meeting(x - 1, y, solids);
 
 if (dash_cd > 0) dash_cd--;
-if (on_ground) air_dashes_left = _c.air_dash_max;
+
+if (on_ground) {
+    coyote_timer      = _c.coyote_time_frames;
+    wall_coyote_timer = 0;
+    last_wall_dir     = 0;
+    air_dashes_left   = _c.air_dash_max;
+} else if (coyote_timer > 0) {
+    coyote_timer--;
+}
+
+if (!on_ground && on_wall != 0) {
+    wall_coyote_timer = _c.coyote_time_frames;
+    last_wall_dir     = on_wall;
+} else if (wall_coyote_timer > 0) {
+    wall_coyote_timer--;
+}
 
 // 3. Gravidade — cada estado declara se usa (uses_gravity), sem depender do nome
 if (on_ground) {
