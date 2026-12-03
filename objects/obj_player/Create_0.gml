@@ -1,6 +1,7 @@
-// --- Config & Input: remove dependência da ordem de criação na room ----------
+// --- Config, Input & Combat: remove dependência da ordem de criação na room --
 if (!variable_global_exists("cfg")) config_load();
 input_init();
+combat_init();
 
 // --- Colisão de terreno (Tile Layer "Tiles_Solid") ---------------------------
 // Array de alvos: hoje só o tilemap, futuramente plataformas móveis/objetos sólidos.
@@ -72,6 +73,28 @@ anim_play = function(_sprite, _loop = true, _force = false) {
     anim_loop    = _loop;
 };
 
+// --- Combate (Hurtbox separada da máscara física 14x30) ----------------------
+max_hp    = global.cfg.player_combat.max_hp;
+hp        = max_hp;
+hurt_dir  = -1;
+hurt_kb_x = global.cfg.player_combat.hurt_kb_x;
+hurt_kb_y = global.cfg.player_combat.hurt_kb_y;
+
+on_hurt = function(_self, _hitbox) {
+    var _pc = global.cfg.player_combat;
+    _self.hp        = max(0, _self.hp - _hitbox.damage);
+    _self.hurt_dir  = (_self.x >= _hitbox.owner.x) ? 1 : -1;
+    _self.hurt_kb_x = (_hitbox.kb_x != 0) ? _hitbox.kb_x : _pc.hurt_kb_x;
+    _self.hurt_kb_y = (_hitbox.kb_y != 0) ? _hitbox.kb_y : _pc.hurt_kb_y;
+    _self.hurtbox.invuln_timer = _pc.invuln_frames;
+    _self.fsm.change("Hurt", true);
+};
+
+// Hurtbox 10x24 centralizada no tronco (mais justa ao jogador que a máscara física 14x30)
+hurtbox = global.combat.register_hurtbox(
+    new Hurtbox(id, CombatTeam.PLAYER, 0, -14, 10, 24, on_hurt)
+);
+
 // --- FSM ---------------------------------------------------------------------
 fsm = new StateMachine(id);
 fsm.add("Idle",      new PlayerStateIdle())
@@ -80,6 +103,8 @@ fsm.add("Idle",      new PlayerStateIdle())
    .add("Fall",      new PlayerStateFall())
    .add("Dash",      new PlayerStateDash())
    .add("WallSlide", new PlayerStateWallSlide())
-   .add("WallJump",  new PlayerStateWallJump());
+   .add("WallJump",  new PlayerStateWallJump())
+   .add("Hurt",      new PlayerStateHurt())
+   .add("Dead",      new PlayerStateDead());
 
 fsm.change("Idle");

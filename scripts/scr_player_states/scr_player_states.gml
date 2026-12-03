@@ -13,6 +13,7 @@
 ///              dash_pressed, dash_held, dash_buffered, consume_jump(), consume_dash()
 ///   Sensores:  on_ground, on_wall (-1 esquerda | 0 | 1 direita)
 ///   Game Feel: coyote_timer, wall_coyote_timer, last_wall_dir
+///   Combate:   hp, max_hp, hurt_dir, hurt_kb_x, hurt_kb_y, hurtbox
 ///   Físicos:   hsp, vsp, facing, air_speed, dash_cd, air_dashes_left, fsm
 ///   Visual:    anim_play(_sprite, _loop = true, _force = false)
 
@@ -293,5 +294,53 @@ function PlayerStateWallJump() : PlayerState() constructor {
         if (try_wall_jump(_p)) return;
         if (try_dash(_p))      return;
         if (_p.vsp >= 0)       { _p.fsm.change("Fall"); return; }
+    };
+}
+
+// =============================================================================
+// DANO & MORTE
+// =============================================================================
+function PlayerStateHurt() : PlayerState() constructor {
+    static enter = function(_p) {
+        _p.air_speed         = global.cfg.player.run_speed;
+        _p.coyote_timer      = 0;
+        _p.wall_coyote_timer = 0;
+        _p.facing            = -_p.hurt_dir; // Olha para a fonte do impacto
+        _p.hsp               = _p.hurt_dir * _p.hurt_kb_x;
+        _p.vsp               = _p.hurt_kb_y;
+        _p.anim_play(spr_player_hurt, false, true);
+    };
+
+    static step = function(_p) {
+        if (_p.on_ground && _p.vsp >= 0) {
+            _p.hsp *= 0.82;
+        }
+
+        if (_p.fsm.time_in_state >= global.cfg.player_combat.hurt_stun_frames) {
+            if (_p.hp <= 0) {
+                _p.fsm.change("Dead");
+            } else if (_p.on_ground) {
+                land(_p);
+            } else {
+                _p.fsm.change("Fall");
+            }
+        }
+    };
+}
+
+function PlayerStateDead() : PlayerState() constructor {
+    static enter = function(_p) {
+        _p.hsp                  = 0;
+        _p.hurtbox.active       = false;
+        _p.hurtbox.invuln_timer = 0;
+        _p.anim_play(spr_player_death, false, true);
+    };
+
+    static step = function(_p) {
+        _p.hsp = 0;
+        if (_p.fsm.time_in_state >= global.cfg.player_combat.death_restart_frames) {
+            global.input.clear_buffers();
+            room_restart();
+        }
     };
 }

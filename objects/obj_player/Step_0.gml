@@ -61,5 +61,10 @@ if (_my != 0) {
     if (array_length(_hit_y) > 0) { vsp = 0; y_rem = 0; }
 }
 
-// 6. Espelhamento visual (mask_index 14x30 é simétrica em xorigin=32)
+// 6. Espelhamento visual e feedback de i-frames (mask_index 14x30 é simétrica em xorigin=32)
 image_xscale = facing;
+if (hurtbox.is_invulnerable() && !fsm.is_in("Dead")) {
+    image_alpha = ((hurtbox.invuln_timer div 3) mod 2 == 0) ? 0.35 : 1.0;
+} else {
+    image_alpha = 1.0;
+}

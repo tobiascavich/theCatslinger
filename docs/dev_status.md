@@ -7,17 +7,21 @@ _Última atualização: 2026-12-03_
   - `00_System` → `Objects`, `Scripts`, `Sprites`
   - `01_Player` → `Objects`, `Scripts`, `Sprites`
   - `02_Greybox` → `Rooms`, `Sprites`, `Tilesets`
-  - *(Regra para futuros inimigos/chefões: `<Pasta_Pai>/<Nome_do_Inimigo>/{Objects, Sprites, Scripts, ...}` criando apenas as subpastas necessárias.)*
+  - `03_Enemies` → `Dummy_Target` → `Objects`, `Sprites` *(inaugurando a convenção de nível extra por inimigo/chefão)*
 - **00_System**
-  - `scr_config_loader` — `config_load()` lê `config/balanceamento_base.json` (Included File) e popula `global.cfg` (`meta`, `player`, `revolver`) com fallbacks para valores `"TBD"`/ausentes.
+  - `scr_config_loader` — `config_load()` lê `config/balanceamento_base.json` (Included File) e popula `global.cfg` (`meta`, `player`, `player_combat`, `revolver`) com fallbacks para valores `"TBD"`/ausentes.
+  - `scr_combat_system` — `CombatTeam`, `Hurtbox`, `Hitbox` e `CombatManager` (`global.combat` via `combat_init()`), separando totalmente detecção de dano (AABB em mundo, i-frames, single-hit/contínuo e `debug_draw()` no `F3`) da máscara física de terreno.
   - `scr_input_manager` — `InputManager()` + `input_init()` centralizando **Teclado + Gamepad** (hot-plug automático, deadzone `0.25`, detecção de dispositivo ativo) e **Input Buffering** consumível (`held`, `pressed`, `released`, `buffered`, `buffer_time`, `consume`, `clear_buffers`) para `jump`, `dash`, `fire`, `melee`, `weapon_next` e `pause`, usando `input_buffer_frames` de `global.cfg`.
   - `scr_state_machine` — `StateMachine(_owner)` desacoplada de herança entre scripts (`add`, `change(_name, _force)`, `step`, `is_in`, `previous_name`, `time_in_state`). Hooks `enter`/`step`/`leave` garantidos uma única vez em `add()` (percorrendo `static_get`), zero checagens por frame.
-  - `obj_game_controller` (Persistent, singleton) — carrega config e `input_init()`, atualiza `global.input.update()` no `Begin Step` (`Step_1.gml`), configura display pixel-perfect (`480x270` escalado inteiro na janela, `application_surface` + GUI em `480x270`, `gpu_set_texfilter(false)`, centralização no `Alarm 0`), câmera suave pixel-snapped seguindo `obj_player` (`Room Start` / `End Step`), atalhos `F3` (debug HUD com telemetria de FSM, física, dispositivo ativo, Coyote/Wall Coyote e buffers) e `R` (`clear_buffers()` + `room_restart()`).
+  - `obj_game_controller` (Persistent, singleton) — carrega config, `input_init()` e `combat_init()`, atualiza `global.input.update()` no `Begin Step` (`Step_1.gml`), resolve `global.combat.update()` no `End Step` (`Step_2.gml`), desenha caixas de debug (Verde=Física, Ciano/Amarelo=Hurtbox, Vermelho=Hitbox) no `Draw End` (`Draw_73.gml`) quando `F3` está ativo, configura display pixel-perfect (`480x270`), câmera suave pixel-snapped e atalhos `F3` / `R`.
 - **01_Player**
-  - `scr_player_states` — base autocontida `PlayerState()` (`name`, `uses_gravity`, `enter`/`step`/`leave` no-op e helpers compartilhados `air_control`, `ground_control`, `apply_jump_cut`, `try_ground_jump`, `try_dash`, `try_wall_jump`, `try_wall_slide`, `land`) e estados `Idle`, `Run`, `Jump`, `Fall`, `Dash`, `WallSlide`, `WallJump` herdando no mesmo script, cada um disparando sua animação via `_p.anim_play(...)` no `enter` e utilizando **Coyote Time** (chão + parede) e **Input Buffering** (pulo no pouso/parede/dash-jump e dash).
+  - `scr_player_states` — base autocontida `PlayerState()` e estados `Idle`, `Run`, `Jump`, `Fall`, `Dash`, `WallSlide`, `WallJump`, `Hurt` (knockback + hitstun + i-frames) e `Dead` (animação de morte + restart do greybox), cada um disparando sua animação via `_p.anim_play(...)` no `enter` e utilizando **Coyote Time** (chão + parede) e **Input Buffering**.
   - `spr_player_mask` (`64x64`, origem `BottomCentre 32x64`, máscara manual simétrica `14x30`: `x=25..38, y=34..63`) — máscara física dedicada e imutável em `spriteMaskId`/`mask_index` do `obj_player`.
-  - Sprites dummy animados (extraídos de `2D-Pixel-Art-Character-Template` em **1:1 nativo**, 29px visuais sem mixels dentro de canvas `64x64`, `BottomCentre 32x64`, alinhados à Opção A revisada): `spr_player_idle` (10f, 10 FPS), `spr_player_run` (8f, 14 FPS), `spr_player_jump` (3f, 14 FPS), `spr_player_fall` (3f, 12 FPS), `spr_player_dash` (5f, 20 FPS) e `spr_player_wall_slide` (3f, 10 FPS, borda alinhada à parede em `x=25`).
-  - `obj_player` — `spriteId = spr_player_idle`, `spriteMaskId = spr_player_mask`, Create (config/input defensivos, `solids` como array, variáveis sub-pixel, timers `coyote_timer`/`wall_coyote_timer`/`last_wall_dir`, helpers `consume_jump()`/`consume_dash()`, controlador `anim_play(_sprite, _loop, _force)`, registro da FSM), Step (leitura via `global.input` → sensores + timers Coyote/Wall Coyote → gravidade por flag → FSM → movimento sub-pixel com `move_and_collide` + `image_xscale = facing`) e `Other_7` (Animation End travando animações one-shot no último frame).
+  - Sprites dummy animados (1:1 nativo, 29px visuais sem mixels dentro de `64x64`, `BottomCentre 32x64`): `spr_player_idle` (10f, 10 FPS), `spr_player_run` (8f, 14 FPS), `spr_player_jump` (3f, 14 FPS), `spr_player_fall` (3f, 12 FPS), `spr_player_dash` (5f, 20 FPS), `spr_player_wall_slide` (3f, 10 FPS), `spr_player_hurt` (4f, 14 FPS) e `spr_player_death` (10f, 12 FPS).
+  - `obj_player` — `spriteId = spr_player_idle`, `spriteMaskId = spr_player_mask`, Hurtbox dedicada (`10x24` centralizada no tronco, desregistrada em `CleanUp_0.gml`), HP/i-frames com pisca visual, leitura via `global.input`, sensores + Coyote/Wall Coyote, FSM completa (9 estados) e `Other_7` (Animation End).
+- **03_Enemies / Dummy_Target**
+  - `spr_dummy_target` (`32x32`, `BottomCentre 16x32`, boneco-alvo de faroeste ~24px dentro da hierarquia de inimigos comuns, máscara `14x24`).
+  - `obj_dummy_target` — posicionado em `rm_test_greybox` (`224, 320`), com colisão de terreno própria, Hurtbox (`CombatTeam.ENEMY`, 60 HP, flash branco de hit, barra de HP e respawn de treino), Hitbox de contato (`15` de dano) e limpeza em `CleanUp_0.gml`.
 - **02_Greybox (Setup Base — Validado no F5)**
   - `options/windows`: `interpolate_pixels = false`, `allow_fullscreen_switching = true` (FPS já em `60` em `options/main`).
   - `spr_player_placeholder` (64x64, altura visual ~44px estilo Mega Man X/Gunvolt, BottomCentre 32x64, máscara 18x40) e `spr_tiles_greybox` (64x16 — 4 tiles de 16x16: vazio, chão, parede, plataforma).
@@ -43,10 +47,11 @@ _Última atualização: 2026-12-03_
 ## Pendências / Próximos Passos
 - [x] Integrar o sprite dummy animado do player (canvas `64x64`, origem `BottomCentre`, 1:1 nativo na Opção A revisada) + máscara fixa `spr_player_mask` (`14x30`) + controlador de animações por estado da FSM.
 - [x] Input Manager centralizado (teclado + gamepad) com Coyote Time (chão + parede) e Input Buffering (`coyote_time_frames`, `input_buffer_frames` lidos de `global.cfg`).
-- [ ] Validar no **F5** as animações dummy 1:1, o Input Manager (teclado/gamepad), Coyote Time e Input Buffer em `rm_test_greybox`.
-- [ ] Calibrar os valores `TBD` de movimentação com o sprite animado (planilha → `balanceamento_base.json`).
-- [ ] Estado `Hurt` (herdando `PlayerState`) e `DuelQTE`; sistema de Hitbox/Hurtbox separado da máscara física (importar sprites dummy de `Hurt`, `Death`, `Shoot Idle/Run` e `Melee` do pacote `2D-Pixel-Art-Character-Template`).
-- [ ] Combate do Checkpoint 1: Revólver de 6 tiros (disparo + cooldown de recarga) e ataque corpo-a-corpo em botão dedicado.
+- [x] Sistema de Hitbox/Hurtbox desacoplado (`scr_combat_system`), estados `Hurt`/`Dead` com sprites dummy e alvo de teste `obj_dummy_target` em `03_Enemies/Dummy_Target`.
+- [ ] Validar no **F5** o contato/knockback/i-frames/morte com `obj_dummy_target` e as caixas coloridas no debug (`F3`).
+- [ ] Combate do Checkpoint 1: Revólver de 6 tiros (disparo + cooldown de recarga) e ataque corpo-a-corpo em botão dedicado (importar sprites dummy `Shoot Idle/Run` e `Melee`).
+- [ ] Protótipo jogável do Duelo QTE (`DuelQTE`) contra `obj_dummy_target`.
+- [ ] Calibrar os valores `TBD` de movimentação e combate (planilha → `balanceamento_base.json`).
 
 ## Observações Técnicas
 - O MCP do GameMaker não aceita nomes de pasta que começam com dígito; as pastas foram criadas como `System`/`Player`/`Greybox` e renomeadas para `00_System`/`01_Player`/`02_Greybox` diretamente nos arquivos `.yyp`, `.resource_order` e `.yy`. Novos recursos criados via MCP entram na raiz e têm o `parent` ajustado para `folders/01_Player.yy` no `.yy`.

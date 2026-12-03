@@ -26,6 +26,7 @@ function config_load(_filepath = "config/balanceamento_base.json") {
 
     var _meta = _raw[$ "meta"];
     var _pm   = _raw[$ "player_movement"];
+    var _pc   = _raw[$ "player_combat"];
     var _rv   = is_struct(_raw[$ "weapons_ranged"]) ? _raw.weapons_ranged[$ "revolver_base"] : undefined;
 
     global.cfg = {
@@ -50,6 +51,14 @@ function config_load(_filepath = "config/balanceamento_base.json") {
             wall_jump_lock_frames: _val(_pm, "wall_jump_lock_frames", 8),
             coyote_time_frames:   _val(_pm, "coyote_time_frames", 6),
             input_buffer_frames:  _val(_pm, "input_buffer_frames", 6)
+        },
+        player_combat: {
+            max_hp:               _val(_pc, "max_hp", 100),
+            hurt_stun_frames:     _val(_pc, "hurt_stun_frames", 18),
+            invuln_frames:        _val(_pc, "invuln_frames", 60),
+            hurt_kb_x:            _val(_pc, "hurt_kb_x", 2.4),
+            hurt_kb_y:            _val(_pc, "hurt_kb_y", -3.2),
+            death_restart_frames: _val(_pc, "death_restart_frames", 65)
         },
         revolver: {
             damage:                 _val(_rv, "damage", 10),

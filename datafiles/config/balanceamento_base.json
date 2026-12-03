@@ -21,6 +21,14 @@
     "coyote_time_frames": "TBD",
     "input_buffer_frames": "TBD"
   },
+  "player_combat": {
+    "max_hp": "TBD",
+    "hurt_stun_frames": "TBD",
+    "invuln_frames": "TBD",
+    "hurt_kb_x": "TBD",
+    "hurt_kb_y": "TBD",
+    "death_restart_frames": "TBD"
+  },
   "weapons_ranged": {
     "revolver_base": {
       "damage": "TBD",
