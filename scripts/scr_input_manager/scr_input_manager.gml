@@ -46,13 +46,13 @@ function InputManager() constructor {
         array_push(action_names, _name);
     };
 
-    // Bindings padrão: Movimentação (Checkpoint 1) + Combate/Sistema preparados
-    _register("jump",        [ord("J"), vk_space, ord("Z")],  [gp_face1]);
-    _register("dash",        [ord("K"), vk_shift, ord("C")],  [gp_shoulderrb, gp_shoulderlb, gp_face2]);
-    _register("fire",        [ord("U"), ord("X")],            [gp_face3, gp_shoulderr]);
-    _register("melee",       [ord("I"), ord("V")],            [gp_face4]);
-    _register("weapon_next", [ord("E"), ord("Q")],            [gp_shoulderl]);
-    _register("pause",       [vk_escape, vk_enter],           [gp_start]);
+    // Bindings padrão (Action-Platformer clássico: Setas + Z/X/C/V | Gamepad)
+    _register("jump",        [ord("Z"), vk_space], [gp_face1]);
+    _register("fire",        [ord("X")],           [gp_face3, gp_shoulderr]);
+    _register("dash",        [ord("C"), vk_shift], [gp_shoulderrb, gp_shoulderlb, gp_face2]);
+    _register("melee",       [ord("V")],           [gp_face4]);
+    _register("weapon_next", [ord("B"), ord("S")], [gp_shoulderl]);
+    _register("pause",       [vk_escape, vk_enter],[gp_start]);
 
     // --- Helpers internos ----------------------------------------------------
     static _get_buffer_frames = function() {
@@ -97,11 +97,11 @@ function InputManager() constructor {
     static update = function() {
         _refresh_gamepad();
 
-        // 1. Eixos direcionais (Teclado: WASD ou Setas | Gamepad: D-Pad ou Analógico E)
-        var _kb_r = keyboard_check(ord("D")) || keyboard_check(vk_right);
-        var _kb_l = keyboard_check(ord("A")) || keyboard_check(vk_left);
-        var _kb_d = keyboard_check(ord("S")) || keyboard_check(vk_down);
-        var _kb_u = keyboard_check(ord("W")) || keyboard_check(vk_up);
+        // 1. Eixos direcionais (Teclado: Setas | Gamepad: D-Pad ou Analógico E)
+        var _kb_r = keyboard_check(vk_right);
+        var _kb_l = keyboard_check(vk_left);
+        var _kb_d = keyboard_check(vk_down);
+        var _kb_u = keyboard_check(vk_up);
 
         var _kb_x = _kb_r - _kb_l;
         var _kb_y = _kb_d - _kb_u;

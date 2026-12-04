@@ -1,0 +1,50 @@
+{
+  "ranged": {
+    "revolver_base": {
+      "label": "REVOLVER",
+      "unlocked_by_default": true,
+      "damage_type": "physical",
+      "damage": 10,
+      "ammo_capacity": 6,
+      "fire_rate_frames": 8,
+      "reload_cooldown_frames": 45,
+      "bullet_speed": 8.5,
+      "bullet_life_frames": 45,
+      "pellets": 1,
+      "spread_deg": 0,
+      "hud_color": [255, 208, 64],
+      "bullet_tint": [255, 255, 255]
+    },
+    "boss_shotgun": {
+      "label": "SCATTERGUN",
+      "unlocked_by_default": false,
+      "damage_type": "blast",
+      "damage": 7,
+      "ammo_capacity": 3,
+      "fire_rate_frames": 22,
+      "reload_cooldown_frames": 55,
+      "bullet_speed": 7.5,
+      "bullet_life_frames": 22,
+      "pellets": 3,
+      "spread_deg": 12,
+      "hud_color": [255, 112, 56],
+      "bullet_tint": [255, 118, 64]
+    }
+  },
+  "melee": {
+    "melee_prototype": {
+      "label": "BLADE",
+      "unlocked_by_default": true,
+      "damage_type": "slash",
+      "damage": 25,
+      "startup_frames": 4,
+      "active_frames": 6,
+      "recovery_frames": 8,
+      "cooldown_frames": 10,
+      "hitbox_off_x": 18,
+      "hitbox_off_y": -16,
+      "hitbox_w": 26,
+      "hitbox_h": 26
+    }
+  }
+}

@@ -6,6 +6,9 @@ if (instance_number(obj_game_controller) > 1) {
 
 config_load();
 input_init();
+combat_init();
+duel_init();
+weapons_init();
 
 // --- Display Pixel-Perfect (baseado em meta do balanceamento_base.json) ------
 view_w = global.cfg.meta.resolution_w; // 480

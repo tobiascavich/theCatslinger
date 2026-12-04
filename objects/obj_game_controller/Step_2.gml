@@ -1,4 +1,9 @@
-// Câmera suave seguindo o player, travada em pixels inteiros (sem shimmer)
+// 1. Resolve colisões Hitbox x Hurtbox após todo o movimento do Step (pausado durante DuelQTE)
+if (!global.duel.is_active()) {
+    global.combat.update();
+}
+
+// 2. Câmera suave seguindo o player, travada em pixels inteiros (sem shimmer)
 if (!instance_exists(obj_player)) exit;
 
 var _p   = instance_find(obj_player, 0);
