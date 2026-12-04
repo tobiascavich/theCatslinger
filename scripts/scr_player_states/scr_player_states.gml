@@ -10,10 +10,12 @@
 ///
 /// Contrato com o dono (_p = obj_player):
 ///   Inputs:    input_x, input_y, jump_pressed, jump_held, jump_buffered,
-///              dash_pressed, dash_held, dash_buffered, consume_jump(), consume_dash()
+///              dash_pressed, dash_held, dash_buffered, fire_buffered, melee_buffered,
+///              consume_jump(), consume_dash(), consume_fire(), consume_melee()
 ///   Sensores:  on_ground, on_wall (-1 esquerda | 0 | 1 direita)
 ///   Game Feel: coyote_timer, wall_coyote_timer, last_wall_dir
-///   Combate:   hp, max_hp, hurt_dir, hurt_kb_x, hurt_kb_y, hurtbox
+///   Combate:   hp, max_hp, hurt_dir, hurt_kb_x, hurt_kb_y, hurtbox,
+///              melee_cd, melee_hitbox, shoot_pose_timer
 ///   Físicos:   hsp, vsp, facing, air_speed, dash_cd, air_dashes_left, fsm
 ///   Visual:    anim_play(_sprite, _loop = true, _force = false)
 
@@ -83,6 +85,14 @@ function PlayerState() constructor {
         return _p.fsm.change("WallSlide");
     };
 
+    /// Ataque corpo-a-corpo dedicado (chão ou ar, com Input Buffer).
+    static try_melee = function(_p) {
+        if (!global.weapons.melee_enabled) return false;
+        if (!_p.melee_buffered || _p.melee_cd > 0) return false;
+        _p.consume_melee();
+        return _p.fsm.change("Melee");
+    };
+
     /// Aterrissagem: se houver pulo no buffer, salta imediatamente no mesmo frame (0 atraso).
     static land = function(_p) {
         if (_p.jump_buffered) {
@@ -102,10 +112,11 @@ function PlayerStateIdle() : PlayerState() constructor {
     static enter = function(_p) {
         _p.hsp       = 0;
         _p.air_speed = global.cfg.player.run_speed;
-        _p.anim_play(spr_player_idle, true);
+        _p.anim_play((_p.shoot_pose_timer > 0) ? spr_player_shoot_idle : spr_player_idle, _p.shoot_pose_timer <= 0);
     };
 
     static step = function(_p) {
+        if (try_melee(_p))       return;
         if (try_ground_jump(_p)) return;
         if (!_p.on_ground)       { _p.fsm.change("Fall"); return; }
         if (try_dash(_p))        return;
@@ -117,12 +128,13 @@ function PlayerStateRun() : PlayerState() constructor {
     static enter = function(_p) {
         _p.air_speed = global.cfg.player.run_speed;
         ground_control(_p); // Move já no frame da troca
-        _p.anim_play(spr_player_run, true);
+        _p.anim_play((_p.shoot_pose_timer > 0) ? spr_player_shoot_run : spr_player_run, true);
     };
 
     static step = function(_p) {
         ground_control(_p);
 
+        if (try_melee(_p))       return;
         if (try_ground_jump(_p)) return;
         if (!_p.on_ground)       { _p.fsm.change("Fall"); return; }
         if (try_dash(_p))        return;
@@ -148,6 +160,7 @@ function PlayerStateJump() : PlayerState() constructor {
         air_control(_p);
         apply_jump_cut(_p);
 
+        if (try_melee(_p))     return;
         if (try_wall_jump(_p)) return;
         if (try_dash(_p))      return;
         if (_p.vsp >= 0)       { _p.fsm.change("Fall"); return; }
@@ -163,6 +176,7 @@ function PlayerStateFall() : PlayerState() constructor {
         air_control(_p);
 
         if (_p.on_ground)        { land(_p); return; }
+        if (try_melee(_p))       return;
         if (try_ground_jump(_p)) return; // Coyote Time ao sair de uma borda
         if (try_wall_jump(_p))   return;
         if (try_dash(_p))        return;
@@ -208,6 +222,7 @@ function PlayerStateDash() : PlayerState() constructor {
             _p.fsm.change("Jump");
             return;
         }
+        if (try_melee(_p))     return;
         if (try_wall_jump(_p)) return;
 
         // Saiu de uma borda durante dash no chão: cai mantendo momentum (e Coyote Time).
@@ -291,9 +306,58 @@ function PlayerStateWallJump() : PlayerState() constructor {
         }
         apply_jump_cut(_p);
 
+        if (try_melee(_p))     return;
         if (try_wall_jump(_p)) return;
         if (try_dash(_p))      return;
         if (_p.vsp >= 0)       { _p.fsm.change("Fall"); return; }
+    };
+}
+
+// =============================================================================
+// COMBATE — CORPO-A-CORPO DEDICADO (Startup -> Active -> Recovery)
+// =============================================================================
+function PlayerStateMelee() : PlayerState() constructor {
+    static enter = function(_p) {
+        var _m                 = global.weapons.get_melee().cfg;
+        _p.shoot_pose_timer    = 0;
+        _p.melee_hitbox.damage = _m.damage;
+        _p.melee_hitbox.off_x  = _m.hitbox_off_x;
+        _p.melee_hitbox.off_y  = _m.hitbox_off_y;
+        _p.melee_hitbox.w      = _m.hitbox_w;
+        _p.melee_hitbox.h      = _m.hitbox_h;
+        _p.melee_hitbox.active = false;
+        _p.melee_hitbox.reset_hits();
+        if (_p.input_x != 0) _p.facing = _p.input_x;
+        _p.anim_play(spr_player_melee, false, true);
+    };
+
+    static step = function(_p) {
+        var _m            = global.weapons.get_melee().cfg;
+        var _t            = _p.fsm.time_in_state;
+        var _active_start = _m.startup_frames;
+        var _active_end   = _active_start + _m.active_frames;
+        var _total        = _active_end + _m.recovery_frames;
+
+        // No chão finca o golpe com fricção; no ar mantém controle leve sem inverter o corte
+        if (_p.on_ground) {
+            _p.hsp *= 0.72;
+            if (abs(_p.hsp) < 0.1) _p.hsp = 0;
+        } else {
+            _p.hsp = _p.input_x * _p.air_speed;
+        }
+
+        _p.melee_hitbox.active = (_t > _active_start && _t <= _active_end);
+
+        if (_t >= _total) {
+            if (_p.on_ground) land(_p);
+            else _p.fsm.change("Fall");
+        }
+    };
+
+    // Garante que a hitbox melee nunca fique presa ativa se interrompida (ex.: Hurt)
+    static leave = function(_p) {
+        _p.melee_hitbox.active = false;
+        _p.melee_cd            = global.weapons.get_melee().cfg.cooldown_frames;
     };
 }
 
@@ -342,5 +406,32 @@ function PlayerStateDead() : PlayerState() constructor {
             global.input.clear_buffers();
             room_restart();
         }
+    };
+}
+
+// =============================================================================
+// DUELO DO VELHO OESTE (QTE finalizador de chefes / alvo de teste)
+// =============================================================================
+function PlayerStateDuelQTE() : PlayerState() constructor {
+    static enter = function(_p) {
+        _p.hsp                  = 0;
+        _p.shoot_pose_timer     = 0;
+        _p.coyote_timer         = 0;
+        _p.wall_coyote_timer    = 0;
+        _p.hurtbox.active       = false;
+        _p.hurtbox.invuln_timer = 0;
+        _p.melee_hitbox.active  = false;
+        // Entra no duelo com a arma recarregada e pronta para sacar
+        global.weapons.refill_all();
+        _p.anim_play(spr_player_idle, true);
+    };
+
+    static step = function(_p) {
+        _p.hsp = 0;
+    };
+
+    static leave = function(_p) {
+        _p.hurtbox.active       = true;
+        _p.hurtbox.invuln_timer = 35; // Proteção curta ao retomar o combate
     };
 }

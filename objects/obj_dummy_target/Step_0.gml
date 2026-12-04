@@ -14,7 +14,8 @@ if (_my != 0) {
     if (array_length(_hit) > 0) { vsp = 0; y_rem = 0; }
 }
 
-if (hit_flash > 0) hit_flash--;
+if (hit_flash > 0)  hit_flash--;
+if (heal_flash > 0) heal_flash--;
 
 if (respawn_timer > 0) {
     respawn_timer--;

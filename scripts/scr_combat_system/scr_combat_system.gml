@@ -44,6 +44,7 @@ function Hurtbox(_owner, _team, _off_x, _off_y, _w, _h, _on_hit) constructor {
     on_hit       = _on_hit;
 
     active       = true;
+    removed      = false;
     invuln_timer = 0;
 
     // Coordenadas de mundo atualizadas in-place (zero alocação por frame)
@@ -99,6 +100,7 @@ function Hitbox(_owner, _team, _off_x, _off_y, _w, _h, _damage, _kb_x = 0, _kb_y
     on_confirm = _on_confirm;
 
     active     = true;
+    removed    = false;
     hit_list   = [];
 
     x1 = 0;
@@ -137,15 +139,22 @@ function Hitbox(_owner, _team, _off_x, _off_y, _w, _h, _damage, _kb_x = 0, _kb_y
 // COMBAT MANAGER — gerencia registro, i-frames, interseção AABB e debug visual
 // =============================================================================
 function CombatManager() constructor {
-    hurtboxes = [];
-    hitboxes  = [];
+    hurtboxes   = [];
+    hitboxes    = [];
+    is_updating = false;
 
     static register_hurtbox = function(_hb) {
+        _hb.removed = false;
         array_push(hurtboxes, _hb);
         return _hb;
     };
 
     static unregister_hurtbox = function(_hb) {
+        if (!is_struct(_hb)) return;
+        _hb.active  = false;
+        _hb.removed = true;
+        if (is_updating) return; // Remoção adiada para o fim do update()
+
         var _n = array_length(hurtboxes);
         for (var _i = _n - 1; _i >= 0; _i--) {
             if (hurtboxes[_i] == _hb) {
@@ -156,11 +165,17 @@ function CombatManager() constructor {
     };
 
     static register_hitbox = function(_hb) {
+        _hb.removed = false;
         array_push(hitboxes, _hb);
         return _hb;
     };
 
     static unregister_hitbox = function(_hb) {
+        if (!is_struct(_hb)) return;
+        _hb.active  = false;
+        _hb.removed = true;
+        if (is_updating) return; // Remoção adiada para o fim do update()
+
         var _n = array_length(hitboxes);
         for (var _i = _n - 1; _i >= 0; _i--) {
             if (hitboxes[_i] == _hb) {
@@ -170,12 +185,27 @@ function CombatManager() constructor {
         }
     };
 
-    /// Atualiza timers de invulnerabilidade, bounds AABB e resolve colisões Hitbox x Hurtbox.
-    static update = function() {
-        // 1. Limpa hurtboxes órfãs, decrementa i-frames e atualiza bounds
+    static _compact = function() {
         for (var _i = array_length(hurtboxes) - 1; _i >= 0; _i--) {
             var _hurt = hurtboxes[_i];
-            if (!instance_exists(_hurt.owner)) {
+            if (_hurt.removed || !instance_exists(_hurt.owner)) {
+                array_delete(hurtboxes, _i, 1);
+            }
+        }
+        for (var _j = array_length(hitboxes) - 1; _j >= 0; _j--) {
+            var _hit = hitboxes[_j];
+            if (_hit.removed || !instance_exists(_hit.owner)) {
+                array_delete(hitboxes, _j, 1);
+            }
+        }
+    };
+
+    /// Atualiza timers de invulnerabilidade, bounds AABB e resolve colisões Hitbox x Hurtbox.
+    static update = function() {
+        // 1. Limpa hurtboxes órfãs/removidas, decrementa i-frames e atualiza bounds
+        for (var _i = array_length(hurtboxes) - 1; _i >= 0; _i--) {
+            var _hurt = hurtboxes[_i];
+            if (_hurt.removed || !instance_exists(_hurt.owner)) {
                 array_delete(hurtboxes, _i, 1);
                 continue;
             }
@@ -183,27 +213,28 @@ function CombatManager() constructor {
             if (_hurt.active) _hurt.update_bounds();
         }
 
-        // 2. Limpa hitboxes órfãs e atualiza bounds
+        // 2. Limpa hitboxes órfãs/removidas e atualiza bounds
         for (var _j = array_length(hitboxes) - 1; _j >= 0; _j--) {
             var _hit = hitboxes[_j];
-            if (!instance_exists(_hit.owner)) {
+            if (_hit.removed || !instance_exists(_hit.owner)) {
                 array_delete(hitboxes, _j, 1);
                 continue;
             }
             if (_hit.active) _hit.update_bounds();
         }
 
-        // 3. Testa interseção AABB (Hitbox ativa x Hurtbox ativa de time diferente)
+        // 3. Testa interseção AABB com remoção adiada (evita mutação do array durante callbacks)
+        is_updating = true;
         var _hit_count  = array_length(hitboxes);
         var _hurt_count = array_length(hurtboxes);
 
         for (var _j = 0; _j < _hit_count; _j++) {
             var _hit = hitboxes[_j];
-            if (!_hit.active || !instance_exists(_hit.owner)) continue;
+            if (_hit.removed || !_hit.active || !instance_exists(_hit.owner)) continue;
 
             for (var _i = 0; _i < _hurt_count; _i++) {
                 var _hurt = hurtboxes[_i];
-                if (!instance_exists(_hurt.owner)) continue;
+                if (_hurt.removed || !instance_exists(_hurt.owner)) continue;
                 if (!_hurt.can_receive(_hit)) continue;
                 if (_hit.single_hit && _hit.has_hit(_hurt)) continue;
 
@@ -212,14 +243,17 @@ function CombatManager() constructor {
                     _hit.y1 < _hurt.y2 && _hit.y2 > _hurt.y1) {
 
                     if (_hit.single_hit) _hit.mark_hit(_hurt);
-                    if (is_callable(_hurt.on_hit))     _hurt.on_hit(_hurt.owner, _hit);
-                    if (is_callable(_hit.on_confirm))  _hit.on_confirm(_hit.owner, _hurt);
+                    if (is_callable(_hurt.on_hit))    _hurt.on_hit(_hurt.owner, _hit);
+                    if (is_callable(_hit.on_confirm)) _hit.on_confirm(_hit.owner, _hurt);
 
                     // Caso on_confirm tenha desativado/destruído a hitbox (ex.: projétil)
-                    if (!_hit.active || !instance_exists(_hit.owner)) break;
+                    if (_hit.removed || !_hit.active || !instance_exists(_hit.owner)) break;
                 }
             }
         }
+
+        is_updating = false;
+        _compact();
     };
 
     /// Overlay de debug (F3): Verde = Máscara Física | Ciano/Amarelo = Hurtbox | Vermelho = Hitbox.

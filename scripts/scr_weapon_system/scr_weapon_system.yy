@@ -1,0 +1,13 @@
+{
+  "$GMScript":"v1",
+  "%Name":"scr_weapon_system",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"scr_weapon_system",
+  "parent":{
+    "name":"Scripts",
+    "path":"folders/00_System/Scripts.yy",
+  },
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
+}

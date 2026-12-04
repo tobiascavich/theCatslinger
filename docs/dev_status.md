@@ -9,24 +9,28 @@ _Última atualização: 2026-12-03_
   - `02_Greybox` → `Rooms`, `Sprites`, `Tilesets`
   - `03_Enemies` → `Dummy_Target` → `Objects`, `Sprites` *(inaugurando a convenção de nível extra por inimigo/chefão)*
 - **00_System**
-  - `scr_config_loader` — `config_load()` lê `config/balanceamento_base.json` (Included File) e popula `global.cfg` (`meta`, `player`, `player_combat`, `revolver`) com fallbacks para valores `"TBD"`/ausentes.
-  - `scr_combat_system` — `CombatTeam`, `Hurtbox`, `Hitbox` e `CombatManager` (`global.combat` via `combat_init()`), separando totalmente detecção de dano (AABB em mundo, i-frames, single-hit/contínuo e `debug_draw()` no `F3`) da máscara física de terreno.
-  - `scr_input_manager` — `InputManager()` + `input_init()` centralizando **Teclado + Gamepad** (hot-plug automático, deadzone `0.25`, detecção de dispositivo ativo) e **Input Buffering** consumível (`held`, `pressed`, `released`, `buffered`, `buffer_time`, `consume`, `clear_buffers`) para `jump`, `dash`, `fire`, `melee`, `weapon_next` e `pause`, usando `input_buffer_frames` de `global.cfg`.
+  - `scr_config_loader` — `config_load()` lê `config/balanceamento_base.json` (`meta`, `player_movement`, `player_combat`, `duel_qte`) e `config/armas.json` (`ranged` e `melee` dinâmicos, ambos registrados como Included Files) com baseline oficial sem `"TBD"`.
+  - `scr_combat_system` — `CombatTeam`, `Hurtbox`, `Hitbox` e `CombatManager` (`global.combat` via `combat_init()`), separando totalmente detecção de dano (AABB em mundo, i-frames, single-hit/contínuo, remoção adiada segura em callbacks e `debug_draw()` no `F3`) da máscara física de terreno.
+  - `scr_duel_system` — `DuelManager` (`global.duel` via `duel_init()`), máquina de fases do Duelo do Velho Oeste (`INTRO` letterbox + close nos olhos → `WAIT` countdown aleatório com penalidade de queimada de largada → `DRAW!` corrida contra a CPU calibrada em `45 frames / 750 ms` com flash atrás do banner para leitura instantânea → `RESULT` exibe `YOU ms | CPU ms`, vitória finaliza / derrota cura `%` do HP e retoma combate).
+  - `scr_input_manager` — `InputManager()` + `input_init()` centralizando **Teclado (Setas + Z/X/C/V/B) + Gamepad** (hot-plug automático, deadzone `0.25`, detecção de dispositivo ativo) e **Input Buffering** consumível (`held`, `pressed`, `released`, `buffered`, `buffer_time`, `consume`, `clear_buffers`) para `jump`, `fire`, `dash`, `melee`, `weapon_next` e `pause`, usando `input_buffer_frames` de `global.cfg`.
   - `scr_state_machine` — `StateMachine(_owner)` desacoplada de herança entre scripts (`add`, `change(_name, _force)`, `step`, `is_in`, `previous_name`, `time_in_state`). Hooks `enter`/`step`/`leave` garantidos uma única vez em `add()` (percorrendo `static_get`), zero checagens por frame.
-  - `obj_game_controller` (Persistent, singleton) — carrega config, `input_init()` e `combat_init()`, atualiza `global.input.update()` no `Begin Step` (`Step_1.gml`), resolve `global.combat.update()` no `End Step` (`Step_2.gml`), desenha caixas de debug (Verde=Física, Ciano/Amarelo=Hurtbox, Vermelho=Hitbox) no `Draw End` (`Draw_73.gml`) quando `F3` está ativo, configura display pixel-perfect (`480x270`), câmera suave pixel-snapped e atalhos `F3` / `R`.
+  - `scr_weapon_system` — `RangedWeaponDef`, `MeleeWeaponDef` e `WeaponManager` (`global.weapons` via `weapons_init()`, persistente entre rooms): carrega dinamicamente todas as armas de `config/armas.json` (sem hardcode no GML), gerencia slots Ranged e Melee independentemente (`next_ranged` via `B`/`S` ou `LT`, `next_melee`, `unlock_ranged`, `unlock_melee`), pente/recarga individual por arma, `damage_type`, cores no HUD/projétil, toast de aquisição e 1ª arma de chefe funcional (`boss_shotgun` / `SCATTERGUN`: leque de 3 projéteis `±12°`, 3 cartuchos, dano `7×3`, reload `55f`).
+  - `obj_game_controller` (Persistent, singleton) — carrega config, `input_init()`, `combat_init()`, `duel_init()` e `weapons_init()`, atualiza `global.input.update()` no `Begin Step`, `global.duel.update()` e `global.weapons.update()` no `Step`, resolve `global.combat.update()` no `End Step` (pausado durante duelo), desenha HUD permanente (HP + nome/cor da arma equipada + cartuchos dinâmicos/`RELOAD` + toast de aquisição), overlay cinematográfico do `DuelQTE`, Debug HUD (`F3`) e caixas no `Draw End`, além de display pixel-perfect (`480x270`), câmera suave pixel-snapped e atalhos `1`/`F1` (`rm_test_greybox`), `2`/`F2` (`rm_test_boss`), `F4` (desbloquear `SCATTERGUN`), `R` (restart) e `F3` (HUD).
 - **01_Player**
-  - `scr_player_states` — base autocontida `PlayerState()` e estados `Idle`, `Run`, `Jump`, `Fall`, `Dash`, `WallSlide`, `WallJump`, `Hurt` (knockback + hitstun + i-frames) e `Dead` (animação de morte + restart do greybox), cada um disparando sua animação via `_p.anim_play(...)` no `enter` e utilizando **Coyote Time** (chão + parede) e **Input Buffering**.
+  - `scr_player_states` — base autocontida `PlayerState()` e 11 estados (`Idle`, `Run`, `Jump`, `Fall`, `Dash`, `WallSlide`, `WallJump`, `Melee`, `Hurt`, `Dead`, `DuelQTE`), cada um disparando sua animação via `_p.anim_play(...)` no `enter` e utilizando **Coyote Time** (chão + parede) e **Input Buffering**.
   - `spr_player_mask` (`64x64`, origem `BottomCentre 32x64`, máscara manual simétrica `14x30`: `x=25..38, y=34..63`) — máscara física dedicada e imutável em `spriteMaskId`/`mask_index` do `obj_player`.
-  - Sprites dummy animados (1:1 nativo, 29px visuais sem mixels dentro de `64x64`, `BottomCentre 32x64`): `spr_player_idle` (10f, 10 FPS), `spr_player_run` (8f, 14 FPS), `spr_player_jump` (3f, 14 FPS), `spr_player_fall` (3f, 12 FPS), `spr_player_dash` (5f, 20 FPS), `spr_player_wall_slide` (3f, 10 FPS), `spr_player_hurt` (4f, 14 FPS) e `spr_player_death` (10f, 12 FPS).
-  - `obj_player` — `spriteId = spr_player_idle`, `spriteMaskId = spr_player_mask`, Hurtbox dedicada (`10x24` centralizada no tronco, desregistrada em `CleanUp_0.gml`), HP/i-frames com pisca visual, leitura via `global.input`, sensores + Coyote/Wall Coyote, FSM completa (9 estados) e `Other_7` (Animation End).
+  - Sprites dummy animados (1:1 nativo, 29px visuais sem mixels dentro de `64x64`, `BottomCentre 32x64`): `spr_player_idle` (10f, 10 FPS), `spr_player_run` (8f, 14 FPS), `spr_player_jump` (3f, 14 FPS), `spr_player_fall` (3f, 12 FPS), `spr_player_dash` (5f, 20 FPS), `spr_player_wall_slide` (3f, 10 FPS), `spr_player_hurt` (4f, 14 FPS), `spr_player_death` (10f, 12 FPS), `spr_player_shoot_idle` (5f, 18 FPS), `spr_player_shoot_run` (8f, 14 FPS), `spr_player_melee` (6f, 20 FPS) e `spr_bullet_revolver` (`12x6`, `MiddleCentre 6x3`).
+  - `obj_bullet_revolver` (`01_Player/Objects`) — projétil vetorial (`vx/vy`, `image_angle`, `tint`) usado tanto pelo Revólver quanto pela Scattergun, com `Hitbox` dedicada (`CombatTeam.PLAYER`, `single_hit = true`, `on_confirm` destrói ao atingir alvo), destruição em terreno sólido (`Tiles_Solid`) e alcance configurável.
+  - `obj_player` — `spriteId = spr_player_idle`, `spriteMaskId = spr_player_mask`, Hurtbox dedicada (`10x24`), Hitbox Melee dedicada (`26x26` à frente, ativa só durante `active_frames`), disparo e rotação de armas via `global.weapons` (`try_fire()`, `weapon_next` com `B`/`S`), leitura via `global.input`, sensores + Coyote/Wall Coyote, FSM completa (11 estados) e limpeza em `CleanUp_0.gml`.
 - **03_Enemies / Dummy_Target**
   - `spr_dummy_target` (`32x32`, `BottomCentre 16x32`, boneco-alvo de faroeste ~24px dentro da hierarquia de inimigos comuns, máscara `14x24`).
-  - `obj_dummy_target` — posicionado em `rm_test_greybox` (`224, 320`), com colisão de terreno própria, Hurtbox (`CombatTeam.ENEMY`, 60 HP, flash branco de hit, barra de HP e respawn de treino), Hitbox de contato (`15` de dano) e limpeza em `CleanUp_0.gml`.
+  - `obj_dummy_target` — adapta-se automaticamente à sala: em `rm_test_greybox` opera em modo treino (`60 HP`, respawn 1s sem Duelo QTE); em `rm_test_boss` opera como Boss Dummy (`1.5x`, `100 HP`, dispara o **Duelo QTE** ao chegar a `0 HP`, onde vitória finaliza definitivamente e desbloqueia a `SCATTERGUN`, e derrota cura `%` do HP com flash verde).
 - **02_Greybox (Setup Base — Validado no F5)**
   - `options/windows`: `interpolate_pixels = false`, `allow_fullscreen_switching = true` (FPS já em `60` em `options/main`).
-  - `spr_player_placeholder` (64x64, altura visual ~44px estilo Mega Man X/Gunvolt, BottomCentre 32x64, máscara 18x40) e `spr_tiles_greybox` (64x16 — 4 tiles de 16x16: vazio, chão, parede, plataforma).
+  - `spr_player_placeholder` e `spr_tiles_greybox` (64x16 — 4 tiles de 16x16: vazio, chão, parede, plataforma).
   - `ts_greybox` (16x16, 4 tiles).
-  - `rm_test_greybox` (960x352 = 60x22 tiles, substituindo `Room1`, view 0 em `480x270`, grid `16x16`, layers `Instances` → `Tiles_Solid` → `Background`, arena proporcionada para hitbox `18x40` com passagens ≥ 4 tiles, degraus, gap de dash-jump, chaminé de wall-jump 5 tiles e pilar para escalada na mesma parede; `obj_game_controller` e `obj_player` posicionados).
+  - `rm_test_greybox` (`960x352`, sala de movimentação + tiro em movimento com 3 `obj_dummy_target` em modo treino no final da sala em 3 alturas distintas: `(864, 320)`, `(872, 240)` e `(856, 112)`).
+  - `rm_test_boss` (`480x272`, arena fechada de 1 tela com plataformas laterais, `obj_player` em `(96, 240)` e `obj_dummy_target` em modo Boss `1.5x` / `100 HP` em `(384, 240)` para testar combate de boss e Duelo QTE).
 
 ## Refatoração (2026-12-02) — itens resolvidos
 1. **Air dash infinito** → limite `air_dash_max`, recarregado no chão e ao tocar parede.
@@ -48,10 +52,14 @@ _Última atualização: 2026-12-03_
 - [x] Integrar o sprite dummy animado do player (canvas `64x64`, origem `BottomCentre`, 1:1 nativo na Opção A revisada) + máscara fixa `spr_player_mask` (`14x30`) + controlador de animações por estado da FSM.
 - [x] Input Manager centralizado (teclado + gamepad) com Coyote Time (chão + parede) e Input Buffering (`coyote_time_frames`, `input_buffer_frames` lidos de `global.cfg`).
 - [x] Sistema de Hitbox/Hurtbox desacoplado (`scr_combat_system`), estados `Hurt`/`Dead` com sprites dummy e alvo de teste `obj_dummy_target` em `03_Enemies/Dummy_Target`.
-- [ ] Validar no **F5** o contato/knockback/i-frames/morte com `obj_dummy_target` e as caixas coloridas no debug (`F3`).
-- [ ] Combate do Checkpoint 1: Revólver de 6 tiros (disparo + cooldown de recarga) e ataque corpo-a-corpo em botão dedicado (importar sprites dummy `Shoot Idle/Run` e `Melee`).
-- [ ] Protótipo jogável do Duelo QTE (`DuelQTE`) contra `obj_dummy_target`.
-- [ ] Calibrar os valores `TBD` de movimentação e combate (planilha → `balanceamento_base.json`).
+- [x] Combate do Checkpoint 1: Revólver de 6 tiros (`obj_bullet_revolver`, cadência + recarga automática + HUD de cartuchos) e ataque corpo-a-corpo dedicado (`PlayerStateMelee` com startup/active/recovery + Hitbox dedicada).
+- [x] Protótipo jogável do Duelo QTE (`scr_duel_system` + `PlayerStateDuelQTE`) contra `obj_dummy_target` (vitória finaliza / derrota ou queimada de largada cura o alvo e retoma combate) — **Checkpoint 1 concluído e validado no F5!**
+- [x] Baseline oficial gravada em `balanceamento_base.json` + arquivo dedicado `datafiles/config/armas.json` (carregamento 100% dinâmico em `scr_config_loader` / `scr_weapon_system`) + 1ª Arma de Chefe funcional (`SCATTERGUN`, desbloqueada ao vencer o Boss Dummy na `rm_test_boss` ou via `F4`).
+- [ ] **Checkpoint 2 (Vertical Slice):**
+  - [ ] 1ª IA de Chefão real na `rm_test_boss` + inimigos comuns com FSM e 1 sub-chefe.
+  - [ ] 1 Relíquia Egípcia oculta funcional (upgrade permanente).
+  - [ ] 1ª fase completa da Wild Bunch (level design conectando inimigos, segredo, sub-chefe e chefão).
+- [x] Sincronizar espelhos do Google Docs (Doc 1 Direção de Arte + Doc 2 GDD/Status) com o fechamento do Checkpoint 1 e início do Checkpoint 2.
 
 ## Observações Técnicas
 - O MCP do GameMaker não aceita nomes de pasta que começam com dígito; as pastas foram criadas como `System`/`Player`/`Greybox` e renomeadas para `00_System`/`01_Player`/`02_Greybox` diretamente nos arquivos `.yyp`, `.resource_order` e `.yy`. Novos recursos criados via MCP entram na raiz e têm o `parent` ajustado para `folders/01_Player.yy` no `.yy`.
@@ -79,7 +87,7 @@ _Última atualização: 2026-12-03_
 ### Doc 2 — Documentação do Projeto (GDD & Status) *(Espelho 1:1 de `docs/*.md`)*
 - **Documento:** [The Catslinger — Documentação do Projeto (GDD & Status)](https://docs.google.com/document/d/1HXqDWDZ0R33Tz2CeFOtBQexUsGAmrRQExylBnAPx2iY/edit?tab=t.0)
 - **Document ID:** `1HXqDWDZ0R33Tz2CeFOtBQexUsGAmrRQExylBnAPx2iY`
-- **Última sincronização do espelho técnico:** 2026-12-02 (fechamento do setup & escala Opção A)
+- **Última sincronização do espelho técnico:** 2026-12-03 (fechamento Checkpoint 1 + escala Opção A revisada `~32–36px / 14x30` + 2 salas de teste + `armas.json` dinâmico)
 
 | Arquivo Local | Aba no Google Docs | Tab ID |
 | :--- | :--- | :--- |
