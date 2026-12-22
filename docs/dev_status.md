@@ -65,6 +65,15 @@ _Última atualização: 2026-12-22_
   - [ ] 1ª fase completa da Wild Bunch (level design conectando inimigos, segredo, sub-chefe e chefão).
 - [x] Sincronizar espelhos do Google Docs (Doc 1 Direção de Arte + Doc 2 GDD/Status) com o fechamento do Checkpoint 1 e início do Checkpoint 2.
 
+## Handoff para o Próximo `/bora-coda` (2026-12-22)
+- **Estado atual:** Em progresso (**WIP** — implementação pronta, aguardando validação no `F5`).
+- **Branch / Checkout ativo:** `feat/boss-ai` direto na raiz do repositório (`c:\Users\gelad\GameMakerProjects\TheCatslinger`; sem worktrees paralelas abertas).
+- **Entregas da sessão:**
+  - Merge fast-forward de `feat/checkpoint-1` na `main` local (`af11971`).
+  - Ficha do Boss 01 (**Ozzie "Stinky" O'Possum**) atualizada em `docs/06_ficha_chefoes.md` e sincronizada no Google Docs (Doc 1 Aba 03 + Doc 2 Aba 06).
+  - Implementação completa do Ozzie (`scr_ozzie_states`, `obj_boss_ozzie`, `obj_ozzie_dynamite`, `obj_ozzie_rock`, `obj_ozzie_minecart`, `datafiles/config/bosses.json`), arena `rm_test_boss` em 2 Atos (`480×544`), evolução do `DuelManager` (duelo intermediário + override `+25%`), barra de HP de chefão no HUD e arma `boss_dynamite` (`DYNAMITE` AOE) em `armas.json`.
+- **Próximo passo imediato:** Rodar no GameMaker (`F5` → `2` / `rm_test_boss`) para validar o combate completo do Ozzie (Fases 1 e 2, *Playing Possum*, Carrinho Explosivo e `DYNAMITE`), calibrar números em `bosses.json`/`armas.json` se preciso e, após aprovado, mesclar `feat/boss-ai` na `main`.
+
 ## Observações Técnicas
 - O MCP do GameMaker não aceita nomes de pasta que começam com dígito; as pastas foram criadas como `System`/`Player`/`Greybox` e renomeadas para `00_System`/`01_Player`/`02_Greybox` diretamente nos arquivos `.yyp`, `.resource_order` e `.yy`. Novos recursos criados via MCP entram na raiz e têm o `parent` ajustado para `folders/01_Player.yy` no `.yy`.
 - O comando `sprite_addframe` do MCP com `FRAME: LAST` insere os `Keyframes` da `sequence` em ordem invertida (`frameN..frame0`); após importar múltiplos frames, sempre verificar/reordenar `Key 0..N-1 → frame0..frame(N-1)` no `.yy`.
@@ -74,7 +83,7 @@ _Última atualização: 2026-12-22_
 
 ## Espelho de Documentação (Google Docs)
 - **Pasta no Google Drive:** `GameDev / The Catslinger` (Folder ID: `1qeKNx4KjMG4A8TPUqc3O0xmRKW3b4mrt`)
-- **Última sincronização:** 2026-12-22 *(Doc 1 Aba 03 e Doc 2 Aba 06 sincronizados com a ficha técnica do Boss 01 — Ozzie "Stinky" O'Possum)*
+- **Última sincronização:** 2026-12-22 *(Doc 1 Aba 03, Doc 2 Aba 00 e Doc 2 Aba 06 sincronizados com Boss 01 — Ozzie "Stinky" O'Possum e handoff WIP)*
 
 ### Doc 1 — Direção Criativa, Arte, Áudio & Lançamento *(Game Design + Direção de Arte)*
 - **Documento:** [The Catslinger — Direção Criativa, Arte, Áudio & Lançamento](https://docs.google.com/document/d/1dbxwxzPYGkuRpJEuCNfE8iXpWRzomjamo1mMVnGnysU/edit?tab=t.0)
@@ -91,7 +100,7 @@ _Última atualização: 2026-12-22_
 ### Doc 2 — Documentação do Projeto (GDD & Status) *(Espelho 1:1 de `docs/*.md`)*
 - **Documento:** [The Catslinger — Documentação do Projeto (GDD & Status)](https://docs.google.com/document/d/1HXqDWDZ0R33Tz2CeFOtBQexUsGAmrRQExylBnAPx2iY/edit?tab=t.0)
 - **Document ID:** `1HXqDWDZ0R33Tz2CeFOtBQexUsGAmrRQExylBnAPx2iY`
-- **Última sincronização do espelho técnico:** 2026-12-03 (fechamento Checkpoint 1 + escala Opção A revisada `~32–36px / 14x30` + 2 salas de teste + `armas.json` dinâmico)
+- **Última sincronização do espelho técnico:** 2026-12-22 (Boss 01 Ozzie "Stinky" O'Possum em 2 Atos + `bosses.json` + `boss_dynamite` em WIP para playtest no F5)
 
 | Arquivo Local | Aba no Google Docs | Tab ID |
 | :--- | :--- | :--- |

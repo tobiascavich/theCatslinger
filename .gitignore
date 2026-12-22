@@ -60,3 +60,6 @@ Temporary Items
 
 # GMRT build directory
 Build
+
+# Git worktrees locais (/bk:bora-coda)
+.worktrees/
