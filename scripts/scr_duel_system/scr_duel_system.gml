@@ -1,4 +1,4 @@
-/// @description Gerenciador de Duelo do Velho Oeste (Quick Time Event finalizador).
+/// @description Gerenciador de Duelo do Velho Oeste (Quick Time Event finalizador e de transição).
 ///
 /// Fluxo:
 ///   INACTIVE -> INTRO (letterbox + close nos olhos) -> WAIT (countdown aleatório)
@@ -6,8 +6,9 @@
 ///
 /// Regras:
 ///   - Apertar "fire" durante WAIT = queimou a largada (FOUL -> derrota imediata).
-///   - Apertar "fire" durante DRAW antes de cpu_reaction_frames = VITÓRIA (finaliza alvo).
+///   - Apertar "fire" durante DRAW antes de cpu_reaction_frames = VITÓRIA.
 ///   - Deixar cpu_reaction_frames expirar = DERROTA (alvo recupera % do HP e combate retoma).
+///   - Suporta modo intermediário (is_phase_transition = true) e override de cura (heal_pct_override).
 
 enum DuelPhase {
     INACTIVE,
@@ -47,6 +48,10 @@ function DuelManager() constructor {
     on_win              = undefined;
     on_lose             = undefined;
 
+    is_phase_transition = false;
+    heal_pct_override   = -1;
+    opponent_eye_color  = make_color_rgb(220, 48, 48);
+
     intro_duration      = 45; // 0.75s entrada dramática
     result_duration     = 75; // 1.25s exibição do desfecho
 
@@ -55,7 +60,8 @@ function DuelManager() constructor {
     };
 
     /// Inicia um Duelo QTE contra _target.
-    static start = function(_target, _target_max_hp, _on_win, _on_lose, _cpu_frames_override = -1) {
+    /// _opts (struct opcional): { is_phase_transition, heal_pct_override, opponent_eye_color, result_duration }
+    static start = function(_target, _target_max_hp, _on_win, _on_lose, _cpu_frames_override = -1, _opts = undefined) {
         if (is_active()) return false;
 
         var _cfg = global.cfg.duel_qte;
@@ -69,6 +75,18 @@ function DuelManager() constructor {
         wait_duration       = irandom_range(_min, _max);
         cpu_reaction_frames = (_cpu_frames_override > 0) ? _cpu_frames_override : max(6, _cfg.cpu_reaction_frames_default);
 
+        is_phase_transition = false;
+        heal_pct_override   = -1;
+        opponent_eye_color  = make_color_rgb(220, 48, 48);
+        result_duration     = 75;
+
+        if (is_struct(_opts)) {
+            if (struct_exists(_opts, "is_phase_transition")) is_phase_transition = _opts.is_phase_transition;
+            if (struct_exists(_opts, "heal_pct_override"))   heal_pct_override   = _opts.heal_pct_override;
+            if (struct_exists(_opts, "opponent_eye_color"))  opponent_eye_color  = _opts.opponent_eye_color;
+            if (struct_exists(_opts, "result_duration"))     result_duration     = max(20, _opts.result_duration);
+        }
+
         phase           = DuelPhase.INTRO;
         outcome         = DuelOutcome.NONE;
         timer           = 0;
@@ -77,8 +95,11 @@ function DuelManager() constructor {
         flash_alpha     = 0.65;
         letterbox_t     = 0;
 
-        // Limpa projéteis em voo e buffers pendentes para evitar disparo acidental
+        // Limpa projéteis em voo e buffers pendentes para evitar dano/disparo acidental
         with (obj_bullet_revolver) instance_destroy();
+        with (obj_ozzie_dynamite)  instance_destroy();
+        with (obj_ozzie_rock)      instance_destroy();
+        with (obj_ozzie_minecart)  instance_destroy();
         if (variable_global_exists("input") && is_struct(global.input)) {
             global.input.clear_buffers();
         }
@@ -97,13 +118,15 @@ function DuelManager() constructor {
 
     /// Cancela o duelo (ex.: ao reiniciar a room com R).
     static cancel = function() {
-        phase       = DuelPhase.INACTIVE;
-        outcome     = DuelOutcome.NONE;
-        target      = noone;
-        on_win      = undefined;
-        on_lose     = undefined;
-        flash_alpha = 0;
-        letterbox_t = 0;
+        phase               = DuelPhase.INACTIVE;
+        outcome             = DuelOutcome.NONE;
+        target              = noone;
+        on_win              = undefined;
+        on_lose             = undefined;
+        is_phase_transition = false;
+        heal_pct_override   = -1;
+        flash_alpha         = 0;
+        letterbox_t         = 0;
     };
 
     static _finish_result = function(_outcome) {
@@ -181,6 +204,7 @@ function DuelManager() constructor {
                     var _cb_win      = on_win;
                     var _cb_lose     = on_lose;
                     var _max_hp      = target_max_hp;
+                    var _heal_ov     = heal_pct_override;
 
                     _exit_duel_to_combat();
 
@@ -188,7 +212,7 @@ function DuelManager() constructor {
                         if (_res_outcome == DuelOutcome.WIN) {
                             if (is_callable(_cb_win)) _cb_win(_res_target);
                         } else {
-                            var _pct = global.cfg.duel_qte.boss_heal_pct_on_fail;
+                            var _pct = (_heal_ov > 0) ? _heal_ov : global.cfg.duel_qte.boss_heal_pct_on_fail;
                             if (_pct > 1) _pct *= 0.01; // Aceita 0.35 ou 35 no JSON
                             var _heal = max(1, ceil(_max_hp * clamp(_pct, 0.05, 1.0)));
                             if (is_callable(_cb_lose)) _cb_lose(_res_target, _heal);
@@ -200,13 +224,15 @@ function DuelManager() constructor {
     };
 
     static _exit_duel_to_combat = function() {
-        phase       = DuelPhase.INACTIVE;
-        outcome     = DuelOutcome.NONE;
-        target      = noone;
-        on_win      = undefined;
-        on_lose     = undefined;
-        flash_alpha = 0;
-        letterbox_t = 0;
+        phase               = DuelPhase.INACTIVE;
+        outcome             = DuelOutcome.NONE;
+        target              = noone;
+        on_win              = undefined;
+        on_lose             = undefined;
+        is_phase_transition = false;
+        heal_pct_override   = -1;
+        flash_alpha         = 0;
+        letterbox_t         = 0;
 
         if (instance_exists(obj_player)) {
             var _p = instance_find(obj_player, 0);
@@ -245,10 +271,8 @@ function DuelManager() constructor {
             draw_set_alpha(0.9);
             draw_set_color(make_color_rgb(38, 22, 18));
             draw_rectangle(16, _strip_y, _vw * 0.5 - 10, _strip_y + _strip_h, false);
-            // Aba do chapéu
             draw_set_color(make_color_rgb(92, 54, 34));
             draw_rectangle(16, _strip_y, _vw * 0.5 - 10, _strip_y + 10, false);
-            // Olho felino focado
             draw_set_color(make_color_rgb(255, 206, 64));
             draw_rectangle(128, _strip_y + 15, 168, _strip_y + 24, false);
             draw_set_color(c_black);
@@ -256,10 +280,10 @@ function DuelManager() constructor {
             draw_set_color(c_white);
             draw_rectangle(144, _strip_y + 17, 147, _strip_y + 19, false);
 
-            // Painel direito: olhar do oponente (vermelho ameaçador)
+            // Painel direito: olhar do oponente
             draw_set_color(make_color_rgb(28, 18, 24));
             draw_rectangle(_vw * 0.5 + 10, _strip_y, _vw - 16, _strip_y + _strip_h, false);
-            draw_set_color(make_color_rgb(220, 48, 48));
+            draw_set_color(opponent_eye_color);
             draw_rectangle(_vw - 168, _strip_y + 15, _vw - 128, _strip_y + 24, false);
             draw_set_color(c_white);
             draw_rectangle(_vw - 152, _strip_y + 18, _vw - 144, _strip_y + 21, false);
@@ -300,7 +324,6 @@ function DuelManager() constructor {
             draw_set_color(c_white);
             draw_text(_cx, _vh - 21, "WAIT FOR DRAW!  (DON'T PRESS " + _btn + " EARLY)");
         } else if (phase == DuelPhase.DRAW) {
-            // Caixa chamativa do sinal DRAW!
             var _box_w = 164;
             var _box_h = 40;
             draw_set_color(make_color_rgb(210, 36, 36));
@@ -313,7 +336,6 @@ function DuelManager() constructor {
             draw_set_color(make_color_rgb(255, 232, 92));
             draw_text(_cx, _cy + 8, "PRESS " + _btn + " NOW!");
 
-            // Barra de tempo restante contra a CPU (feedback visual claro)
             var _rem_pct = clamp(1 - (reaction_frames / max(1, cpu_reaction_frames)), 0, 1);
             var _bw = 160;
             draw_set_color(c_dkgray);

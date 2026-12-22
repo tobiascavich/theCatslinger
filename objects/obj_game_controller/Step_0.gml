@@ -4,12 +4,21 @@ if (!global.duel.is_active()) {
     global.weapons.update();
 }
 
+if (cam_shake_timer > 0) {
+    cam_shake_timer--;
+    if (cam_shake_timer <= 0) cam_shake_mag = 0;
+}
+
 // Atalhos de protótipo / greybox
 if (keyboard_check_pressed(vk_f3)) show_debug = !show_debug;
 
-// F4: desbloqueia a 1ª Arma de Chefe (Scattergun) para teste rápido sem vencer o Boss
+// F4: desbloqueia armas de chefe (Dinamite -> Scattergun) para teste rápido
 if (keyboard_check_pressed(vk_f4)) {
-    global.weapons.unlock_ranged("boss_shotgun", true);
+    if (!global.weapons.has_ranged("boss_dynamite")) {
+        global.weapons.unlock_ranged("boss_dynamite", true);
+    } else {
+        global.weapons.unlock_ranged("boss_shotgun", true);
+    }
 }
 
 if (keyboard_check_pressed(ord("R"))) {

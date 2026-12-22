@@ -1,0 +1,13 @@
+{
+  "$GMScript":"v1",
+  "%Name":"scr_ozzie_states",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"scr_ozzie_states",
+  "parent":{
+    "name":"Scripts",
+    "path":"folders/03_Enemies/Boss_Ozzie/Scripts.yy",
+  },
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
+}

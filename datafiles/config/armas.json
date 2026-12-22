@@ -29,6 +29,25 @@
       "spread_deg": 12,
       "hud_color": [255, 112, 56],
       "bullet_tint": [255, 118, 64]
+    },
+    "boss_dynamite": {
+      "label": "DYNAMITE",
+      "unlocked_by_default": false,
+      "damage_type": "explosive",
+      "projectile_type": "arc_explosive",
+      "damage": 22,
+      "ammo_capacity": 4,
+      "fire_rate_frames": 20,
+      "reload_cooldown_frames": 52,
+      "bullet_speed": 4.4,
+      "arc_vy": -4.6,
+      "arc_gravity": 0.24,
+      "explosion_radius": 34,
+      "bullet_life_frames": 75,
+      "pellets": 1,
+      "spread_deg": 0,
+      "hud_color": [255, 76, 56],
+      "bullet_tint": [255, 96, 64]
     }
   },
   "melee": {

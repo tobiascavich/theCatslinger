@@ -1,0 +1,71 @@
+{
+  "ozzie": {
+    "name": "OZZIE \"STINKY\" O'POSSUM",
+    "max_hp": 220,
+    "phase2_hp_pct": 0.5,
+    "phase1_fail_heal_pct": 0.25,
+    "duel_phase1_cpu_frames": 48,
+    "duel_final_cpu_frames": 42,
+    "move_speed": 2.4,
+    "gravity": 0.35,
+    "max_fall_speed": 7.5,
+    "contact_damage": 12,
+    "hurt_invuln_frames": 4,
+    "intro_frames": 45,
+    "idle_min_frames": 36,
+    "idle_max_frames": 56,
+    "idle_phase2_min_frames": 26,
+    "idle_phase2_max_frames": 42,
+    "corner_margin_px": 96,
+    "turn_telegraph_frames": 14,
+    "short_fuse": {
+      "startup_frames": 16,
+      "throw_interval_frames": 12,
+      "recovery_frames": 28,
+      "count_phase1": 2,
+      "count_phase2": 3,
+      "vx_tiers": [2.2, 3.6, 5.0],
+      "vy_launch": -5.6,
+      "gravity": 0.24,
+      "bounce_damp": 0.45,
+      "roll_speed": 2.4,
+      "max_life_frames": 180,
+      "damage": 15,
+      "explosion_radius": 24,
+      "explosion_frames": 10
+    },
+    "ceiling_track": {
+      "jump_frames": 20,
+      "move_speed": 4.2,
+      "plant_pause_frames": 14,
+      "recovery_frames": 30,
+      "count_phase1": 3,
+      "count_phase2": 4,
+      "safe_gap_px": 48,
+      "fuse_base_frames": 54,
+      "fuse_step_frames": 24,
+      "rock_gravity": 0.28,
+      "rock_max_fall": 6.5,
+      "rock_damage": 16
+    },
+    "minecart": {
+      "move_speed": 3.0,
+      "lever_pull_frames": 18,
+      "telegraph_frames": 42,
+      "cart_speed": 6.2,
+      "recovery_frames": 26,
+      "damage": 24,
+      "kb_x": 3.6,
+      "kb_y": -4.2
+    },
+    "playing_possum": {
+      "retreat_speed": 4.0,
+      "fake_victory_frames": 105,
+      "eye_glint_frames": 30,
+      "laugh_jump_frames": 28,
+      "floor_break_delay_frames": 18,
+      "fall_settle_frames": 36
+    },
+    "reward_weapon_id": "boss_dynamite"
+  }
+}

@@ -25,8 +25,15 @@ display_set_gui_size(view_w, view_h);
 gpu_set_texfilter(false);
 alarm[0] = 1; // Centraliza janela no próximo frame (após resize do SO)
 
-// --- Câmera & Debug ----------------------------------------------------------
-cam_x        = 0;
-cam_y        = 0;
-cam_smooth   = 0.18;
-show_debug   = true; // F3 alterna HUD de debug do protótipo
+// --- Câmera, Shake & Debug ---------------------------------------------------
+cam_x           = 0;
+cam_y           = 0;
+cam_smooth      = 0.18;
+cam_shake_timer = 0;
+cam_shake_mag   = 0;
+show_debug      = true; // F3 alterna HUD de debug do protótipo
+
+screen_shake = function(_frames, _mag) {
+    cam_shake_timer = max(cam_shake_timer, _frames);
+    cam_shake_mag   = max(cam_shake_mag, _mag);
+};

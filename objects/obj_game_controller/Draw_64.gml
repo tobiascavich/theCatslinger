@@ -69,6 +69,90 @@ if (instance_exists(obj_player)) {
     }
 }
 
+// =============================================================================
+// 1b. BARRA DE HP DE CHEFÃO + BANNER FAKEOUT PLAYING POSSUM
+// =============================================================================
+if (instance_exists(obj_boss_ozzie) && !global.duel.is_active()) {
+    var _oz = instance_find(obj_boss_ozzie, 0);
+    var _bw = 264;
+    var _bx = round((view_w - _bw) * 0.5);
+    var _by = show_debug ? (view_h - 42) : (view_h - 26);
+
+    draw_set_color(c_black);
+    draw_set_alpha(0.72);
+    draw_rectangle(_bx - 6, _by - 14, _bx + _bw + 6, _by + 11, false);
+
+    draw_set_alpha(1);
+    draw_set_color(make_color_rgb(245, 206, 92));
+    draw_text(_bx, _by - 13, _oz.boss_name);
+
+    draw_set_halign(fa_right);
+    draw_set_color((_oz.phase == 2) ? make_color_rgb(255, 214, 64) : c_ltgray);
+    draw_text(_bx + _bw, _by - 13, (_oz.phase == 2) ? "ACT II" : "ACT I");
+    draw_set_halign(fa_left);
+
+    // Barra de HP
+    draw_set_color(make_color_rgb(38, 32, 36));
+    draw_rectangle(_bx, _by, _bx + _bw, _by + 8, false);
+
+    var _pct  = clamp(_oz.hp / max(1, _oz.max_hp), 0, 1);
+    var _fill = round((_bw - 2) * _pct);
+    var _bcol = (_oz.phase == 2) ? make_color_rgb(255, 138, 42) : make_color_rgb(218, 56, 48);
+    if (_oz.hit_flash > 0)  _bcol = c_white;
+    if (_oz.heal_flash > 0) _bcol = make_color_rgb(96, 236, 128);
+
+    if (_fill > 0) {
+        draw_set_color(_bcol);
+        draw_rectangle(_bx + 1, _by + 1, _bx + 1 + _fill, _by + 7, false);
+    }
+
+    // Marcador dourado de 50% (gatilho Playing Possum na Fase 1)
+    if (_oz.phase == 1) {
+        var _nx = _bx + round(_bw * _oz.cfg.phase2_hp_pct);
+        draw_set_color(make_color_rgb(255, 218, 72));
+        draw_line(_nx, _by - 1, _nx, _by + 9);
+    }
+
+    draw_set_color(make_color_rgb(186, 152, 86));
+    draw_rectangle(_bx, _by, _bx + _bw, _by + 8, true);
+
+    // Banner cinematográfico da farsa Playing Possum
+    if (_oz.fake_victory_banner == 1) {
+        var _cx = view_w * 0.5;
+        draw_set_color(c_black);
+        draw_set_alpha(0.78);
+        draw_rectangle(_cx - 136, 72, _cx + 136, 114, false);
+        draw_set_alpha(1);
+        draw_set_color(make_color_rgb(255, 218, 72));
+        draw_rectangle(_cx - 136, 72, _cx + 136, 114, true);
+        draw_set_halign(fa_center);
+        draw_set_valign(fa_middle);
+        draw_set_color(make_color_rgb(130, 255, 150));
+        draw_text(_cx, 86, "BOUNTY COLLECTED!");
+        draw_set_color(c_white);
+        draw_text(_cx, 102, "OZZIE DEFEATED...?");
+        draw_set_halign(fa_left);
+        draw_set_valign(fa_top);
+    } else if (_oz.fake_victory_banner == 2) {
+        var _cx2 = view_w * 0.5 + irandom_range(-2, 2);
+        var _cy2 = 92 + irandom_range(-1, 1);
+        draw_set_color(make_color_rgb(38, 12, 12));
+        draw_set_alpha(0.9);
+        draw_rectangle(_cx2 - 144, _cy2 - 20, _cx2 + 144, _cy2 + 20, false);
+        draw_set_alpha(1);
+        draw_set_color(make_color_rgb(255, 206, 48));
+        draw_rectangle(_cx2 - 144, _cy2 - 20, _cx2 + 144, _cy2 + 20, true);
+        draw_set_halign(fa_center);
+        draw_set_valign(fa_middle);
+        draw_set_color(make_color_rgb(255, 214, 64));
+        draw_text(_cx2, _cy2 - 6, "HEH... PLAYING POSSUM!");
+        draw_set_color(make_color_rgb(255, 116, 72));
+        draw_text(_cx2, _cy2 + 8, "WATCH THE FLOOR!");
+        draw_set_halign(fa_left);
+        draw_set_valign(fa_top);
+    }
+}
+
 // Banner toast de aquisição de nova arma
 if (global.weapons.toast_timer > 0 && !global.duel.is_active()) {
     var _cx = view_w * 0.5;
@@ -89,9 +173,12 @@ if (global.weapons.toast_timer > 0 && !global.duel.is_active()) {
 // 2. DEBUG HUD (alternável via F3)
 // =============================================================================
 if (show_debug) {
+    var _has_boss = instance_exists(obj_boss_ozzie);
+    var _dbg_h    = _has_boss ? 85 : 72;
+
     draw_set_color(c_black);
     draw_set_alpha(0.55);
-    draw_rectangle(4, 4, 276, 72, false);
+    draw_rectangle(4, 4, 286, _dbg_h, false);
 
     draw_set_alpha(1);
     draw_set_color(c_white);
@@ -117,6 +204,13 @@ if (show_debug) {
                        + " M:" + string(global.input.buffer_time("melee")));
         draw_set_color(c_ltgray);
         draw_text(8, 58, "BOX: Green=Phys  Cyan=Hurt  Yellow=iFr  Red=Hit");
+        if (_has_boss) {
+            var _ozd = instance_find(obj_boss_ozzie, 0);
+            draw_set_color(make_color_rgb(255, 214, 96));
+            draw_text(8, 71, "OZZIE: " + _ozd.fsm.current_name + "  P" + string(_ozd.phase)
+                           + "  HP:" + string(_ozd.hp) + "/" + string(_ozd.max_hp)
+                           + "  CART:" + string(_ozd.minecart_used));
+        }
     } else {
         draw_text(8, 6, "obj_player ausente na room | FPS: " + string(fps) + " | " + _dev);
     }

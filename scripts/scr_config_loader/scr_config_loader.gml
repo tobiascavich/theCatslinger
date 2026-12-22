@@ -1,7 +1,11 @@
-/// @description Carrega /datafiles/config/balanceamento_base.json e /datafiles/config/armas.json
+/// @description Carrega /datafiles/config/balanceamento_base.json, armas.json e bosses.json
 /// com fallbacks seguros para protótipo.
 
-function config_load(_base_path = "config/balanceamento_base.json", _weapons_path = "config/armas.json") {
+function config_load(
+    _base_path    = "config/balanceamento_base.json",
+    _weapons_path = "config/armas.json",
+    _bosses_path  = "config/bosses.json"
+) {
     var _read_json = function(_path) {
         if (!file_exists(_path)) {
             show_debug_message("AVISO: Arquivo não encontrado em " + _path + ". Usando padrões.");
@@ -46,8 +50,20 @@ function config_load(_base_path = "config/balanceamento_base.json", _weapons_pat
         return _default_arr;
     };
 
-    var _raw     = _read_json(_base_path);
-    var _wpn_raw = _read_json(_weapons_path);
+    var _num_arr = function(_struct, _key, _default_arr) {
+        if (!is_struct(_struct) || !struct_exists(_struct, _key)) return _default_arr;
+        var _a = _struct[$ _key];
+        if (!is_array(_a) || array_length(_a) == 0) return _default_arr;
+        var _out = [];
+        for (var _k = 0; _k < array_length(_a); _k++) {
+            array_push(_out, is_numeric(_a[_k]) ? real(_a[_k]) : 0);
+        }
+        return _out;
+    };
+
+    var _raw      = _read_json(_base_path);
+    var _wpn_raw  = _read_json(_weapons_path);
+    var _boss_raw = _read_json(_bosses_path);
 
     var _meta = _raw[$ "meta"];
     var _pm   = _raw[$ "player_movement"];
@@ -68,11 +84,15 @@ function config_load(_base_path = "config/balanceamento_base.json", _weapons_pat
             label:                  _str(_d,  "label",                  string_upper(_id)),
             unlocked_by_default:    _bool(_d, "unlocked_by_default",    false),
             damage_type:            _str(_d,  "damage_type",            "physical"),
+            projectile_type:        _str(_d,  "projectile_type",        "linear"),
             damage:                 _val(_d,  "damage",                 10),
             ammo_capacity:          _val(_d,  "ammo_capacity",          6),
             fire_rate_frames:       _val(_d,  "fire_rate_frames",       8),
             reload_cooldown_frames: _val(_d,  "reload_cooldown_frames", 45),
             bullet_speed:           _val(_d,  "bullet_speed",           8.5),
+            arc_vy:                 _val(_d,  "arc_vy",                 -4.6),
+            arc_gravity:            _val(_d,  "arc_gravity",            0.24),
+            explosion_radius:       _val(_d,  "explosion_radius",       32),
             bullet_life_frames:     _val(_d,  "bullet_life_frames",     45),
             pellets:                _val(_d,  "pellets",                1),
             spread_deg:             _val(_d,  "spread_deg",             0),
@@ -84,9 +104,10 @@ function config_load(_base_path = "config/balanceamento_base.json", _weapons_pat
     // Fallback mínimo caso armas.json não contenha o revólver inicial
     if (!struct_exists(_ranged_map, "revolver_base")) {
         _ranged_map[$ "revolver_base"] = {
-            label: "REVOLVER", unlocked_by_default: true, damage_type: "physical",
+            label: "REVOLVER", unlocked_by_default: true, damage_type: "physical", projectile_type: "linear",
             damage: 10, ammo_capacity: 6, fire_rate_frames: 8, reload_cooldown_frames: 45,
-            bullet_speed: 8.5, bullet_life_frames: 45, pellets: 1, spread_deg: 0,
+            bullet_speed: 8.5, arc_vy: -4.6, arc_gravity: 0.24, explosion_radius: 32,
+            bullet_life_frames: 45, pellets: 1, spread_deg: 0,
             hud_color: [255, 208, 64], bullet_tint: [255, 255, 255]
         };
     }
@@ -125,6 +146,85 @@ function config_load(_base_path = "config/balanceamento_base.json", _weapons_pat
         };
     }
 
+    // --- Chefões (carregamento data-driven a partir de config/bosses.json) ---
+    var _oz    = is_struct(_boss_raw[$ "ozzie"]) ? _boss_raw.ozzie : {};
+    var _oz_sf = is_struct(_oz[$ "short_fuse"])     ? _oz.short_fuse     : {};
+    var _oz_ct = is_struct(_oz[$ "ceiling_track"])  ? _oz.ceiling_track  : {};
+    var _oz_mc = is_struct(_oz[$ "minecart"])       ? _oz.minecart       : {};
+    var _oz_pp = is_struct(_oz[$ "playing_possum"]) ? _oz.playing_possum : {};
+
+    var _bosses_map = {
+        ozzie: {
+            name:                   _str(_oz, "name",                   "OZZIE \"STINKY\" O'POSSUM"),
+            max_hp:                 _val(_oz, "max_hp",                 220),
+            phase2_hp_pct:          _val(_oz, "phase2_hp_pct",          0.5),
+            phase1_fail_heal_pct:   _val(_oz, "phase1_fail_heal_pct",   0.25),
+            duel_phase1_cpu_frames: _val(_oz, "duel_phase1_cpu_frames", 48),
+            duel_final_cpu_frames:  _val(_oz, "duel_final_cpu_frames",  42),
+            move_speed:             _val(_oz, "move_speed",             2.4),
+            gravity:                _val(_oz, "gravity",                0.35),
+            max_fall_speed:         _val(_oz, "max_fall_speed",         7.5),
+            contact_damage:         _val(_oz, "contact_damage",         12),
+            hurt_invuln_frames:     _val(_oz, "hurt_invuln_frames",     4),
+            intro_frames:           _val(_oz, "intro_frames",           45),
+            idle_min_frames:        _val(_oz, "idle_min_frames",        36),
+            idle_max_frames:        _val(_oz, "idle_max_frames",        56),
+            idle_phase2_min_frames: _val(_oz, "idle_phase2_min_frames", 26),
+            idle_phase2_max_frames: _val(_oz, "idle_phase2_max_frames", 42),
+            corner_margin_px:       _val(_oz, "corner_margin_px",       96),
+            turn_telegraph_frames:  _val(_oz, "turn_telegraph_frames",  14),
+            reward_weapon_id:       _str(_oz, "reward_weapon_id",       "boss_dynamite"),
+            short_fuse: {
+                startup_frames:        _val(_oz_sf,     "startup_frames",        16),
+                throw_interval_frames: _val(_oz_sf,     "throw_interval_frames", 12),
+                recovery_frames:       _val(_oz_sf,     "recovery_frames",       28),
+                count_phase1:          _val(_oz_sf,     "count_phase1",          2),
+                count_phase2:          _val(_oz_sf,     "count_phase2",          3),
+                vx_tiers:              _num_arr(_oz_sf, "vx_tiers",              [2.2, 3.6, 5.0]),
+                vy_launch:             _val(_oz_sf,     "vy_launch",             -5.6),
+                gravity:               _val(_oz_sf,     "gravity",               0.24),
+                bounce_damp:           _val(_oz_sf,     "bounce_damp",           0.45),
+                roll_speed:            _val(_oz_sf,     "roll_speed",            2.4),
+                max_life_frames:       _val(_oz_sf,     "max_life_frames",       180),
+                damage:                _val(_oz_sf,     "damage",                15),
+                explosion_radius:      _val(_oz_sf,     "explosion_radius",      24),
+                explosion_frames:      _val(_oz_sf,     "explosion_frames",      10)
+            },
+            ceiling_track: {
+                jump_frames:        _val(_oz_ct, "jump_frames",        20),
+                move_speed:         _val(_oz_ct, "move_speed",         4.2),
+                plant_pause_frames: _val(_oz_ct, "plant_pause_frames", 14),
+                recovery_frames:    _val(_oz_ct, "recovery_frames",    30),
+                count_phase1:       _val(_oz_ct, "count_phase1",       3),
+                count_phase2:       _val(_oz_ct, "count_phase2",       4),
+                safe_gap_px:        _val(_oz_ct, "safe_gap_px",        48),
+                fuse_base_frames:   _val(_oz_ct, "fuse_base_frames",   54),
+                fuse_step_frames:   _val(_oz_ct, "fuse_step_frames",   24),
+                rock_gravity:       _val(_oz_ct, "rock_gravity",       0.28),
+                rock_max_fall:      _val(_oz_ct, "rock_max_fall",      6.5),
+                rock_damage:        _val(_oz_ct, "rock_damage",        16)
+            },
+            minecart: {
+                move_speed:        _val(_oz_mc, "move_speed",        3.0),
+                lever_pull_frames: _val(_oz_mc, "lever_pull_frames", 18),
+                telegraph_frames:  _val(_oz_mc, "telegraph_frames",  42),
+                cart_speed:        _val(_oz_mc, "cart_speed",        6.2),
+                recovery_frames:   _val(_oz_mc, "recovery_frames",   26),
+                damage:            _val(_oz_mc, "damage",            24),
+                kb_x:              _val(_oz_mc, "kb_x",              3.6),
+                kb_y:              _val(_oz_mc, "kb_y",              -4.2)
+            },
+            playing_possum: {
+                retreat_speed:            _val(_oz_pp, "retreat_speed",            4.0),
+                fake_victory_frames:      _val(_oz_pp, "fake_victory_frames",      105),
+                eye_glint_frames:         _val(_oz_pp, "eye_glint_frames",         30),
+                laugh_jump_frames:        _val(_oz_pp, "laugh_jump_frames",        28),
+                floor_break_delay_frames: _val(_oz_pp, "floor_break_delay_frames", 18),
+                fall_settle_frames:       _val(_oz_pp, "fall_settle_frames",       36)
+            }
+        }
+    };
+
     global.cfg = {
         meta: {
             resolution_w: _val(_meta, "resolution_w", 480),
@@ -159,6 +259,7 @@ function config_load(_base_path = "config/balanceamento_base.json", _weapons_pat
         weapons_ranged: _ranged_map,
         weapons_melee:  _melee_map,
         revolver:       _ranged_map[$ "revolver_base"], // Alias de conveniência para fallbacks
+        bosses:         _bosses_map,
         duel_qte: {
             countdown_min_frames:        _val(_dq, "countdown_min_frames", 90),
             countdown_max_frames:        _val(_dq, "countdown_max_frames", 195),

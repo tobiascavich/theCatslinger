@@ -54,13 +54,14 @@ function RangedWeaponDef(_id, _cfg) constructor {
         }
     };
 
-    /// Dispara 1 ou N projéteis em leque simétrico a partir da posição da arma.
+    /// Dispara 1 ou N projéteis em leque simétrico ou arco explosivo (Dinamite).
     static fire = function(_owner) {
         var _pellets  = max(1, cfg.pellets);
         var _spread   = cfg.spread_deg;
         var _base_ang = (_owner.facing >= 0) ? 0 : 180;
         var _sx       = _owner.x + _owner.facing * 12;
         var _sy       = _owner.y - 16;
+        var _is_arc   = (cfg.projectile_type == "arc_explosive");
 
         for (var _i = 0; _i < _pellets; _i++) {
             var _offset = 0;
@@ -69,12 +70,16 @@ function RangedWeaponDef(_id, _cfg) constructor {
                 _offset = _t * _spread;
             }
             instance_create_layer(_sx, _sy, _owner.layer, obj_bullet_revolver, {
-                dir:   _owner.facing,
-                angle: _base_ang + _offset,
-                spd:   cfg.bullet_speed,
-                dmg:   cfg.damage,
-                life:  cfg.bullet_life_frames,
-                tint:  bullet_tint
+                dir:              _owner.facing,
+                angle:            _base_ang + _offset,
+                spd:              cfg.bullet_speed,
+                dmg:              cfg.damage,
+                life:             cfg.bullet_life_frames,
+                tint:             bullet_tint,
+                is_explosive:     _is_arc,
+                arc_vy:           cfg.arc_vy,
+                arc_gravity:      cfg.arc_gravity,
+                explosion_radius: cfg.explosion_radius
             });
         }
 
