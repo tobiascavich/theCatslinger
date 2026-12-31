@@ -10,7 +10,6 @@ for (var _i = array_length(floor_debris) - 1; _i >= 0; _i--) {
 
 if (hit_flash  > 0) hit_flash--;
 if (heal_flash > 0) heal_flash--;
-if (tunnel_telegraph_timer > 0) tunnel_telegraph_timer--;
 
 // Pausa IA e física durante o Duelo QTE
 if (global.duel.is_active()) exit;

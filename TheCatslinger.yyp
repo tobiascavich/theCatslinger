@@ -85,8 +85,8 @@
   "resourceType":"GMProject",
   "resourceVersion":"2.0",
   "RoomOrderNodes":[
-    {"roomId":{"name":"rm_test_greybox","path":"rooms/rm_test_greybox/rm_test_greybox.yy",},},
     {"roomId":{"name":"rm_test_boss","path":"rooms/rm_test_boss/rm_test_boss.yy",},},
+    {"roomId":{"name":"rm_test_greybox","path":"rooms/rm_test_greybox/rm_test_greybox.yy",},},
   ],
   "templateType":"game",
   "TextureGroups":[

@@ -6,6 +6,65 @@ draw_set_halign(fa_left);
 draw_set_valign(fa_top);
 
 // =============================================================================
+// 0. EFEITO DE SLOW-MO CINEMATOGRÁFICO (vinheta + flash breve em impactos críticos)
+// =============================================================================
+if (slowmo_timer > 0 && !global.duel.is_active()) {
+    draw_set_color(c_black);
+    draw_set_alpha(0.28);
+    draw_rectangle(0, 0, view_w, 26, false);
+    draw_rectangle(0, view_h - 26, view_w, view_h, false);
+}
+if (slowmo_flash > 0 && !global.duel.is_active()) {
+    draw_set_color(make_color_rgb(255, 240, 200));
+    draw_set_alpha(slowmo_flash);
+    draw_rectangle(0, 0, view_w, view_h, false);
+}
+draw_set_alpha(1);
+
+// =============================================================================
+// 0b. INSTRUÇÕES DE CONTROLES DA ANTESSALA (fixas acima do corredor — saem de tela ao entrar)
+// =============================================================================
+if (room == rm_test_boss && cam_x < 476 && !global.duel.is_active()) {
+    var _ox = -round(cam_x);
+    var _oy = -round(cam_y);
+
+    // Painel acima do teto baixo do corredor (y = 48..150, sem sobrepor HUD superior direito)
+    draw_set_color(make_color_rgb(16, 13, 20));
+    draw_set_alpha(0.84);
+    draw_rectangle(_ox + 26, _oy + 48, _ox + 454, _oy + 150, false);
+
+    draw_set_alpha(1);
+    draw_set_color(make_color_rgb(214, 168, 72));
+    draw_rectangle(_ox + 26, _oy + 48, _ox + 454, _oy + 150, true);
+    draw_rectangle(_ox + 28, _oy + 50, _ox + 452, _oy + 148, true);
+
+    draw_set_halign(fa_center);
+    draw_set_valign(fa_top);
+
+    draw_set_color(make_color_rgb(255, 214, 72));
+    draw_text(_ox + 240, _oy + 55, "CONTROLES  (TECLADO / GAMEPAD)");
+
+    draw_set_color(c_white);
+    draw_text(_ox + 240, _oy + 71,  "MOVER: SETAS / D-PAD    |   PULAR: Z / ESPACO (A)");
+    draw_text(_ox + 240, _oy + 86,  "ATIRAR: X (X / RT)      |   DASH: C / SHIFT (RB / B)");
+    draw_text(_ox + 240, _oy + 101, "MELEE: V (Y)            |   TROCAR ARMA: B / S (LT)");
+    draw_set_color(make_color_rgb(255, 198, 112));
+    draw_text(_ox + 240, _oy + 116, "DINAMITE: SEGURE CIMA = ARCO ALTO   |   R: REINICIAR");
+    draw_set_color(c_ltgray);
+    draw_text(_ox + 240, _oy + 131, "1: SALA TREINO   |   F3: DEBUG   |   F4: DESBLOQUEAR ARMAS");
+
+    // Sinalização acima das duas portas do corredor
+    var _blink_b = ((current_time div 320) mod 2 == 0);
+    draw_set_color(c_ltgray);
+    draw_text(_ox + 42,  _oy + 155, "<< ENTRADA");
+    draw_set_color(_blink_b ? make_color_rgb(255, 214, 64) : make_color_rgb(255, 92, 56));
+    draw_text(_ox + 440, _oy + 155, "BOSS >>");
+
+    draw_set_halign(fa_left);
+    draw_set_valign(fa_top);
+}
+
+// =============================================================================
 // 1. HUD DE COMBATE (canto superior direito: HP + Arma Equipada + Munição/Reload)
 // =============================================================================
 if (instance_exists(obj_player)) {
@@ -74,6 +133,7 @@ if (instance_exists(obj_player)) {
 // =============================================================================
 if (instance_exists(obj_boss_ozzie) && !global.duel.is_active()) {
     var _oz = instance_find(obj_boss_ozzie, 0);
+    if (_oz.fight_started) {
     var _bw = 264;
     var _bx = round((view_w - _bw) * 0.5);
     var _by = show_debug ? (view_h - 42) : (view_h - 26);
@@ -151,6 +211,7 @@ if (instance_exists(obj_boss_ozzie) && !global.duel.is_active()) {
         draw_set_halign(fa_left);
         draw_set_valign(fa_top);
     }
+    }
 }
 
 // Banner toast de aquisição de nova arma
@@ -209,7 +270,7 @@ if (show_debug) {
             draw_set_color(make_color_rgb(255, 214, 96));
             draw_text(8, 71, "OZZIE: " + _ozd.fsm.current_name + "  P" + string(_ozd.phase)
                            + "  HP:" + string(_ozd.hp) + "/" + string(_ozd.max_hp)
-                           + "  CART:" + string(_ozd.minecart_used));
+                           + "  CHAIN:" + string(_ozd.chain_blast_used));
         }
     } else {
         draw_text(8, 6, "obj_player ausente na room | FPS: " + string(fps) + " | " + _dev);

@@ -149,14 +149,15 @@ function config_load(
     // --- Chefões (carregamento data-driven a partir de config/bosses.json) ---
     var _oz    = is_struct(_boss_raw[$ "ozzie"]) ? _boss_raw.ozzie : {};
     var _oz_sf = is_struct(_oz[$ "short_fuse"])     ? _oz.short_fuse     : {};
-    var _oz_ct = is_struct(_oz[$ "ceiling_track"])  ? _oz.ceiling_track  : {};
-    var _oz_mc = is_struct(_oz[$ "minecart"])       ? _oz.minecart       : {};
+    var _oz_jb = is_struct(_oz[$ "jump_bomb"])      ? _oz.jump_bomb      : {};
+    var _oz_cs = is_struct(_oz[$ "ceiling_swing"])  ? _oz.ceiling_swing  : {};
+    var _oz_cb = is_struct(_oz[$ "chain_blast"])    ? _oz.chain_blast    : {};
     var _oz_pp = is_struct(_oz[$ "playing_possum"]) ? _oz.playing_possum : {};
 
     var _bosses_map = {
         ozzie: {
             name:                   _str(_oz, "name",                   "OZZIE \"STINKY\" O'POSSUM"),
-            max_hp:                 _val(_oz, "max_hp",                 220),
+            max_hp:                 _val(_oz, "max_hp",                 480),
             phase2_hp_pct:          _val(_oz, "phase2_hp_pct",          0.5),
             phase1_fail_heal_pct:   _val(_oz, "phase1_fail_heal_pct",   0.25),
             duel_phase1_cpu_frames: _val(_oz, "duel_phase1_cpu_frames", 48),
@@ -190,34 +191,71 @@ function config_load(
                 explosion_radius:      _val(_oz_sf,     "explosion_radius",      24),
                 explosion_frames:      _val(_oz_sf,     "explosion_frames",      10)
             },
-            ceiling_track: {
-                jump_frames:        _val(_oz_ct, "jump_frames",        20),
-                move_speed:         _val(_oz_ct, "move_speed",         4.2),
-                plant_pause_frames: _val(_oz_ct, "plant_pause_frames", 14),
-                recovery_frames:    _val(_oz_ct, "recovery_frames",    30),
-                count_phase1:       _val(_oz_ct, "count_phase1",       3),
-                count_phase2:       _val(_oz_ct, "count_phase2",       4),
-                safe_gap_px:        _val(_oz_ct, "safe_gap_px",        48),
-                fuse_base_frames:   _val(_oz_ct, "fuse_base_frames",   54),
-                fuse_step_frames:   _val(_oz_ct, "fuse_step_frames",   24),
-                rock_gravity:       _val(_oz_ct, "rock_gravity",       0.28),
-                rock_max_fall:      _val(_oz_ct, "rock_max_fall",      6.5),
-                rock_damage:        _val(_oz_ct, "rock_damage",        16)
+            jump_bomb: {
+                windup_frames:       _val(_oz_jb, "windup_frames",       14),
+                jump_vy:             _val(_oz_jb, "jump_vy",             -8.6),
+                apex_hang_frames:    _val(_oz_jb, "apex_hang_frames",    20),
+                throw_at_hang_frame: _val(_oz_jb, "throw_at_hang_frame", 9),
+                projectile_speed:    _val(_oz_jb, "projectile_speed",    5.4),
+                damage:              _val(_oz_jb, "damage",              16),
+                explosion_radius:    _val(_oz_jb, "explosion_radius",    56),
+                explosion_frames:    _val(_oz_jb, "explosion_frames",    14),
+                recovery_frames:     _val(_oz_jb, "recovery_frames",     24)
             },
-            minecart: {
-                move_speed:        _val(_oz_mc, "move_speed",        3.0),
-                lever_pull_frames: _val(_oz_mc, "lever_pull_frames", 18),
-                telegraph_frames:  _val(_oz_mc, "telegraph_frames",  42),
-                cart_speed:        _val(_oz_mc, "cart_speed",        6.2),
-                recovery_frames:   _val(_oz_mc, "recovery_frames",   26),
-                damage:            _val(_oz_mc, "damage",            24),
-                kb_x:              _val(_oz_mc, "kb_x",              3.6),
-                kb_y:              _val(_oz_mc, "kb_y",              -4.2)
+            ceiling_swing: {
+                jump_frames:           _val(_oz_cs, "jump_frames",           20),
+                swing_rope_len:        _val(_oz_cs, "swing_rope_len",        32),
+                swing_max_deg:         _val(_oz_cs, "swing_max_deg",         42),
+                swing_speed:           _val(_oz_cs, "swing_speed",           0.11),
+                throw_interval_frames: _val(_oz_cs, "throw_interval_frames", 22),
+                bomb_flight_frames:    _val(_oz_cs, "bomb_flight_frames",    14),
+                recovery_frames:       _val(_oz_cs, "recovery_frames",       28),
+                count_phase1:          _val(_oz_cs, "count_phase1",          3),
+                count_phase2:          _val(_oz_cs, "count_phase2",          4),
+                fuse_base_frames:      _val(_oz_cs, "fuse_base_frames",      58),
+                fuse_step_frames:      _val(_oz_cs, "fuse_step_frames",      24),
+                rock_size:             _val(_oz_cs, "rock_size",             36),
+                rock_hitbox_size:      _val(_oz_cs, "rock_hitbox_size",      32),
+                rock_gravity:          _val(_oz_cs, "rock_gravity",          0.26),
+                rock_max_fall:         _val(_oz_cs, "rock_max_fall",         6.4),
+                rock_damage:           _val(_oz_cs, "rock_damage",           18),
+                shard_damage:          _val(_oz_cs, "shard_damage",          10),
+                shard_gravity:         _val(_oz_cs, "shard_gravity",         0.28),
+                shard_inner_vx:        _val(_oz_cs, "shard_inner_vx",        1.15),
+                shard_inner_vy:        _val(_oz_cs, "shard_inner_vy",        -4.2),
+                shard_outer_vx:        _val(_oz_cs, "shard_outer_vx",        2.25),
+                shard_outer_vy:        _val(_oz_cs, "shard_outer_vy",        -3.1),
+                shard_max_life:        _val(_oz_cs, "shard_max_life",        55)
+            },
+            chain_blast: {
+                reposition_speed:     _val(_oz_cb, "reposition_speed",     4.0),
+                windup_frames:        _val(_oz_cb, "windup_frames",        22),
+                leap_frames:          _val(_oz_cb, "leap_frames",          44),
+                leap_arc_height:      _val(_oz_cb, "leap_arc_height",      118),
+                bomb_count:           _val(_oz_cb, "bomb_count",           6),
+                fuse_base_frames:     _val(_oz_cb, "fuse_base_frames",     36),
+                fuse_step_frames:     _val(_oz_cb, "fuse_step_frames",     16),
+                pillar_width:         _val(_oz_cb, "pillar_width",         34),
+                pillar_hitbox_width:  _val(_oz_cb, "pillar_hitbox_width",  28),
+                pillar_height:        _val(_oz_cb, "pillar_height",        168),
+                pillar_active_frames: _val(_oz_cb, "pillar_active_frames", 14),
+                pillar_total_frames:  _val(_oz_cb, "pillar_total_frames",  24),
+                damage:               _val(_oz_cb, "damage",               22),
+                kb_x:                 _val(_oz_cb, "kb_x",                 2.8),
+                kb_y:                 _val(_oz_cb, "kb_y",                 -3.6),
+                recovery_frames:      _val(_oz_cb, "recovery_frames",      22)
             },
             playing_possum: {
-                retreat_speed:            _val(_oz_pp, "retreat_speed",            4.0),
-                fake_victory_frames:      _val(_oz_pp, "fake_victory_frames",      105),
-                eye_glint_frames:         _val(_oz_pp, "eye_glint_frames",         30),
+                trigger_slowmo_frames:    _val(_oz_pp, "trigger_slowmo_frames",    18),
+                trigger_slowmo_fps:       _val(_oz_pp, "trigger_slowmo_fps",       20),
+                stagger_frames:           _val(_oz_pp, "stagger_frames",           20),
+                retreat_speed:            _val(_oz_pp, "retreat_speed",            3.2),
+                pre_duel_pause_frames:    _val(_oz_pp, "pre_duel_pause_frames",    28),
+                fake_fall_slowmo_frames:  _val(_oz_pp, "fake_fall_slowmo_frames",  18),
+                fake_fall_slowmo_fps:     _val(_oz_pp, "fake_fall_slowmo_fps",     22),
+                fake_fall_min_frames:     _val(_oz_pp, "fake_fall_min_frames",     22),
+                fake_victory_frames:      _val(_oz_pp, "fake_victory_frames",      100),
+                eye_glint_frames:         _val(_oz_pp, "eye_glint_frames",         32),
                 laugh_jump_frames:        _val(_oz_pp, "laugh_jump_frames",        28),
                 floor_break_delay_frames: _val(_oz_pp, "floor_break_delay_frames", 18),
                 fall_settle_frames:       _val(_oz_pp, "fall_settle_frames",       36)

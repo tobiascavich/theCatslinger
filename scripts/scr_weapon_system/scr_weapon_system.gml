@@ -62,6 +62,11 @@ function RangedWeaponDef(_id, _cfg) constructor {
         var _sx       = _owner.x + _owner.facing * 12;
         var _sy       = _owner.y - 16;
         var _is_arc   = (cfg.projectile_type == "arc_explosive");
+        var _arc_vy   = cfg.arc_vy;
+        // Segurar CIMA ao jogar Dinamite faz arremesso alto (alcança plataformas/chefes no teto)
+        if (_is_arc && variable_instance_exists(_owner, "input_y") && _owner.input_y < 0) {
+            _arc_vy = cfg.arc_vy * 1.65;
+        }
 
         for (var _i = 0; _i < _pellets; _i++) {
             var _offset = 0;
@@ -77,7 +82,7 @@ function RangedWeaponDef(_id, _cfg) constructor {
                 life:             cfg.bullet_life_frames,
                 tint:             bullet_tint,
                 is_explosive:     _is_arc,
-                arc_vy:           cfg.arc_vy,
+                arc_vy:           _arc_vy,
                 arc_gravity:      cfg.arc_gravity,
                 explosion_radius: cfg.explosion_radius
             });

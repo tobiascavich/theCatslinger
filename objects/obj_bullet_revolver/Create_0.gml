@@ -74,5 +74,5 @@ on_hit_confirm = function(_self, _hurtbox) {
 
 // Hitbox dedicada do projétil (CombatTeam.PLAYER, single_hit = true)
 hitbox = global.combat.register_hitbox(
-    new Hitbox(id, CombatTeam.PLAYER, 0, 0, is_explosive ? 12 : 10, is_explosive ? 10 : 6, dmg, 0, 0, true, on_hit_confirm)
+    new Hitbox(id, CombatTeam.PLAYER, 0, 0, is_explosive ? 16 : 10, is_explosive ? 14 : 6, dmg, 0, 0, true, on_hit_confirm)
 );

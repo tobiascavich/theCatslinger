@@ -12,25 +12,28 @@ var _layer = layer_get_id("Tiles_Solid");
 tilemap_id = (_layer != -1) ? layer_tilemap_get_id(_layer) : -1;
 solids     = (tilemap_id != -1) ? [tilemap_id] : [];
 
-// --- Dimensões & Limites dos 2 Atos (rm_test_boss: 480x544) ------------------
-arena_left       = 16;
-arena_right      = 464;
+// --- Dimensões & Limites (rm_test_boss: 960x544 = Antessala 0..480 + Arena 480..960) ---
+arena_x0         = 480;
+arena_left       = 496;
+arena_right      = 944;
 act1_ceiling_y   = 24;
 act2_ceiling_y   = 294;
-lever_x          = 240;
-lever_y          = 480;
-lever_state      = -1; // -1 inclinado esquerda | +1 direita
+ceiling_holes    = [544, 632, 720, 808, 896]; // 5 buracos estruturais no teto do Ato 1 (88px entre centros)
 
-// 4 saídas de túneis (2 horizontais + 2 diagonais cruzando o centro da arena)
-// Todas garantem cobertura sobre o piso escalonado (y=480 e y=496) sem pontos seguros no chão.
-tunnel_routes = [
-    { sx: 16,  sy: 482, ex: 464, ey: 482, label: "L-LOW"   },
-    { sx: 464, sy: 482, ex: 16,  ey: 482, label: "R-LOW"   },
-    { sx: 16,  sy: 468, ex: 464, ey: 488, label: "L-CROSS" },
-    { sx: 464, sy: 468, ex: 16,  ey: 488, label: "R-CROSS" }
-];
+// Porta metálica dupla estilo Mega Man X (cols 29..30 = x 464..495, rows 11..14 = y 176..239)
+door_col          = 29;
+door_x            = 464;
+door_top_y        = 176;
+door_bot_y        = 240;
+door_phase        = 0;
+door_timer        = 0;
+door_open_t       = 0;
+door_walk_start_x = 446;
+fight_started     = false;
 
 // Controle de câmera lido por obj_game_controller/Step_2.gml
+cam_lock_min_x = 0;
+cam_lock_max_x = 0;
 cam_lock_min_y = 0;
 cam_lock_max_y = 0;
 floor_broken   = false;
@@ -54,33 +57,44 @@ max_hp              = cfg.max_hp;
 hp                  = max_hp;
 phase               = 1;
 phase2_hp           = ceil(max_hp * cfg.phase2_hp_pct);
-minecart_used       = false;
+chain_blast_used    = false;
 last_attack         = "";
-last_minecart_route = -1;
+last_safe_third     = -1;
 
 hit_flash           = 0;
 heal_flash          = 0;
 visual_pose         = "taunt";
 fake_victory_banner = 0;
 eye_glint_t         = 0;
+dramatic_spin       = 0;
+fall_landed         = false;
 
 // Variáveis auxiliares dos estados da FSM
-state_duration         = 40;
-sub_phase              = 0;
-sub_timer              = 0;
-shots_total            = 2;
-shots_fired            = 0;
-leap_start_x           = x;
-leap_start_y           = y;
-leap_target_x          = x;
-track_y                = act1_ceiling_y;
-plant_targets          = [];
-plant_index            = 0;
-plant_pause            = 0;
-retreat_x              = 416;
-tunnel_telegraph_id    = -1;
-tunnel_telegraph_timer = 0;
-tunnel_telegraph_max   = 42;
+state_duration    = 40;
+sub_phase         = 0;
+sub_timer         = 0;
+shots_total       = 2;
+shots_fired       = 0;
+leap_start_x      = x;
+leap_start_y      = y;
+track_y           = act1_ceiling_y;
+hook_x            = 720;
+hook_y            = act1_ceiling_y + 4;
+swing_timer       = 0;
+swing_angle       = 0;
+throw_cd          = 0;
+plant_targets     = [];
+plant_index       = 0;
+jump_bomb_targets = [];
+jump_bomb_thrown  = false;
+jump_drift_hsp    = 0;
+chain_start_x     = 528;
+chain_end_x       = 912;
+chain_dir         = 1;
+chain_spots       = [];
+chain_drop_index  = 0;
+chain_floor_y     = 480;
+retreat_x         = 896;
 
 // --- Helpers de IA e Arena ---------------------------------------------------
 face_player = function() {
@@ -100,64 +114,70 @@ get_ceiling_track_y = function() {
     return (phase == 2 || floor_broken) ? act2_ceiling_y : act1_ceiling_y;
 };
 
+get_ceiling_hook_x = function() {
+    return round((arena_left + arena_right) * 0.5);
+};
+
+get_arena_floor_y = function() {
+    return (phase == 2 || floor_broken) ? 480 : 240;
+};
+
 try_step_hop = function() {
     if (!on_ground || hsp == 0) return;
     var _dir = sign(hsp);
-    // Pequeno salto para subir degraus de 1 tile (16px) do piso irregular na Fase 2
     if (place_meeting(x + _dir * 4, y, solids) && !place_meeting(x + _dir * 4, y - 18, solids)) {
         vsp = -4.3;
     }
 };
 
-/// Sorteia posições X no trilho garantindo 1 vão seguro >= _safe_gap px (Regra de Coluna Segura).
-generate_ceiling_spots = function(_count, _safe_gap) {
-    var _min_x     = arena_left + 28;
-    var _max_x     = arena_right - 28;
-    var _safe_x    = irandom_range(arena_left + 76, arena_right - 76);
-    var _safe_half = (_safe_gap * 0.5) + 14; // +14px cobre metade da largura da pedra de 18px
-    var _min_sep   = 44;
-
-    var _spots = [];
-    var _tries = 0;
-    while (array_length(_spots) < _count && _tries < 140) {
-        _tries++;
-        var _cx = irandom_range(_min_x, _max_x);
-        if (abs(_cx - _safe_x) < _safe_half) continue;
-
-        var _ok = true;
-        for (var _i = 0; _i < array_length(_spots); _i++) {
-            if (abs(_cx - _spots[_i]) < _min_sep) {
-                _ok = false;
-                break;
-            }
-        }
-        if (_ok) array_push(_spots, _cx);
+/// Sorteia _count buracos distintos dentre os 5 buracos do teto (sempre deixa ao menos 1 coluna inteira livre).
+pick_ceiling_holes = function(_count) {
+    var _pool = [];
+    for (var _i = 0; _i < array_length(ceiling_holes); _i++) {
+        array_push(_pool, ceiling_holes[_i]);
     }
-
-    // Fallback determinístico fora do vão seguro caso o sorteio aleatório aperte
-    var _fallback = [56, 128, 200, 280, 352, 424];
-    for (var _f = 0; _f < array_length(_fallback) && array_length(_spots) < _count; _f++) {
-        var _fx = _fallback[_f];
-        if (abs(_fx - _safe_x) < _safe_half) continue;
-        var _dup = false;
-        for (var _k = 0; _k < array_length(_spots); _k++) {
-            if (abs(_fx - _spots[_k]) < 36) { _dup = true; break; }
-        }
-        if (!_dup) array_push(_spots, _fx);
-    }
-
-    // Embaralha a ordem de plantio para exigir leitura e memorização da sequência
-    for (var _s = array_length(_spots) - 1; _s > 0; _s--) {
+    // Embaralha Fisher-Yates
+    for (var _s = array_length(_pool) - 1; _s > 0; _s--) {
         var _r   = irandom(_s);
-        var _tmp = _spots[_s];
-        _spots[_s] = _spots[_r];
-        _spots[_r] = _tmp;
+        var _tmp = _pool[_s];
+        _pool[_s] = _pool[_r];
+        _pool[_r] = _tmp;
     }
-
-    return _spots;
+    var _n   = clamp(_count, 1, max(1, array_length(_pool) - 1));
+    var _out = [];
+    for (var _k = 0; _k < _n; _k++) {
+        array_push(_out, _pool[_k]);
+    }
+    return _out;
 };
 
-/// Explode o piso da Fase 1 (linhas 15 e 16 de Tiles_Solid) para abrir a queda ao Subnível Egípcio.
+/// Poeira visual ao "cair duro" no chão durante a farsa Playing Possum.
+spawn_thud_dust = function(_cx, _cy) {
+    for (var _i = 0; _i < 12; _i++) {
+        var _side = (_i mod 2 == 0) ? -1 : 1;
+        array_push(floor_debris, {
+            px:   _cx + irandom_range(-16, 16),
+            py:   _cy - irandom_range(2, 6),
+            vx:   _side * random_range(0.8, 2.4),
+            vy:   random_range(-2.2, -0.6),
+            sz:   irandom_range(3, 6),
+            life: irandom_range(16, 28),
+            col:  make_color_rgb(186, 174, 156)
+        });
+    }
+};
+
+/// Abre ou sela a porta metálica dupla do chefão em Tiles_Solid (cols 29..30, rows 11..14).
+set_boss_door_solid = function(_is_solid) {
+    if (tilemap_id == -1) return;
+    var _tile = _is_solid ? 2 : 0;
+    for (var _r = 11; _r <= 14; _r++) {
+        tilemap_set(tilemap_id, _tile, door_col,     _r);
+        tilemap_set(tilemap_id, _tile, door_col + 1, _r);
+    }
+};
+
+/// Explode o piso da Fase 1 (cols 31..58, linhas 15 e 16 de Tiles_Solid) para abrir a queda ao Subnível Egípcio.
 break_act1_floor = function() {
     if (floor_broken) return;
     floor_broken   = true;
@@ -165,16 +185,15 @@ break_act1_floor = function() {
     cam_lock_max_y = 274;
 
     if (tilemap_id != -1) {
-        for (var _c = 1; _c <= 28; _c++) {
+        for (var _c = 31; _c <= 58; _c++) {
             tilemap_set(tilemap_id, 0, _c, 15);
             tilemap_set(tilemap_id, 0, _c, 16);
         }
     }
 
-    // Estilhaços de madeira e pedra da explosão do piso
     for (var _d = 0; _d < 28; _d++) {
         array_push(floor_debris, {
-            px:   24 + _d * 16 + irandom_range(-4, 4),
+            px:   arena_left + 8 + _d * 16 + irandom_range(-4, 4),
             py:   246 + irandom_range(-6, 8),
             vx:   random_range(-2.2, 2.2),
             vy:   random_range(-5.2, -1.2),
@@ -192,14 +211,27 @@ break_act1_floor = function() {
 // --- Callbacks de Duelo QTE e Dano -------------------------------------------
 on_phase1_duel_win = function(_self) {
     if (!instance_exists(_self)) return;
-    // Jogador venceu o duelo intermediário -> inicia a farsa "Fingindo de Morto"
-    _self.sub_phase = 2;
-    _self.sub_timer = 0;
+    // Jogador venceu o duelo intermediário -> queda teatral girando em slow-mo antes de "cair duro"
+    var _pp             = _self.cfg.playing_possum;
+    _self.sub_phase     = 4;
+    _self.sub_timer     = 0;
+    _self.fall_landed   = false;
+    _self.vsp           = -4.2;
+    _self.hsp           = -_self.facing * 1.5;
+    _self.dramatic_spin = 0;
+    _self.visual_pose   = "dramatic_spin_fall";
+
+    if (instance_exists(obj_game_controller)) {
+        instance_find(obj_game_controller, 0).trigger_slowmo(
+            _pp.fake_fall_slowmo_frames,
+            _pp.fake_fall_slowmo_fps,
+            0.35
+        );
+    }
 };
 
 on_phase1_duel_lose = function(_self, _heal_amount) {
     if (!instance_exists(_self)) return;
-    // Derrota no duelo intermediário: recupera +25% do HP máximo (50% -> 75%) e retoma Fase 1
     _self.hp                    = min(_self.max_hp, _self.hp + _heal_amount);
     _self.heal_flash            = 20;
     _self.hurtbox.active        = true;
@@ -229,12 +261,11 @@ on_final_duel_lose = function(_self, _heal_amount) {
 };
 
 on_hurt = function(_self, _hitbox) {
-    _self.hp        = max(0, _self.hp - _hitbox.damage);
-    _self.hit_flash = 7;
+    _self.hp                   = max(0, _self.hp - _hitbox.damage);
+    _self.hit_flash            = 7;
     _self.hurtbox.invuln_timer = _self.cfg.hurt_invuln_frames;
 
     if (_self.phase == 1 && _self.hp <= _self.phase2_hp) {
-        // Trava em 50% HP e dispara a transição Playing Possum
         _self.hp = _self.phase2_hp;
         _self.fsm.change("PlayingPossum", true);
         return;
@@ -256,13 +287,15 @@ contact_hitbox = global.combat.register_hitbox(
 
 // --- FSM do Ozzie ------------------------------------------------------------
 fsm = new StateMachine(id);
-fsm.add("Intro",         new OzzieStateIntro())
+fsm.add("WaitEntrance",  new OzzieStateWaitEntrance())
+   .add("Intro",         new OzzieStateIntro())
    .add("Idle",          new OzzieStateIdle())
    .add("TurnTelegraph", new OzzieStateTurnTelegraph())
    .add("ShortFuse",     new OzzieStateShortFuse())
-   .add("CeilingTrack",  new OzzieStateCeilingTrack())
-   .add("MinecartLever", new OzzieStateMinecartLever())
+   .add("JumpBomb",      new OzzieStateJumpBomb())
+   .add("CeilingSwing",  new OzzieStateCeilingSwing())
+   .add("ChainBlast",    new OzzieStateChainBlast())
    .add("PlayingPossum", new OzzieStatePlayingPossum())
    .add("Defeated",      new OzzieStateDefeated());
 
-fsm.change("Intro");
+fsm.change("WaitEntrance");

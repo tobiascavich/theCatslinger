@@ -29,11 +29,18 @@ Os valores abaixo podem ser mantidos em planilha (Google Sheets) para gráficos 
 | `boss_heal_pct_on_fail` | `0.35` | 35% do HP máximo recuperado em caso de derrota |
 
 ### 3. `ranged` e `melee` (`armas.json`)
-| ID | Tipo | Label | Dano | Pente | Cadência | Reload | Projétil (Vel / Vida / Leque) |
+| ID | Tipo | Label | Dano | Pente | Cadência | Reload | Projétil (Vel / Vida / Comportamento) |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :--- |
-| `revolver_base` | Ranged (`physical`) | `REVOLVER` | `10` | `6` | `8f` | `45f` (0,75 s) | `8.5` / `45f` / `1× (0°)` |
-| `boss_shotgun` | Ranged (`blast`) | `SCATTERGUN` | `7` (×3 = `21`) | `3` | `22f` | `55f` (0,92 s) | `7.5` / `22f` / `3× (±12°)` |
+| `revolver_base` | Ranged (`physical`) | `REVOLVER` | `10` | `6` | `10f` | `52f` (0,87 s) | `8.5` / `45f` / Linear (`0°`) |
+| `boss_shotgun` | Ranged (`blast`) | `SCATTERGUN` | `7` (×3 = `21`) | `3` | `22f` | `55f` (0,92 s) | `7.5` / `22f` / Leque `3× (±12°)` |
+| `boss_dynamite` | Ranged (`explosive`) | `DYNAMITE` | `22` | `4` | `20f` | `52f` (0,87 s) | `5.0` / `60f` / Arco raso (`vy -2.6`, `g 0.28`, AOE `40px`; segurar Cima = arco alto) |
 | `melee_prototype` | Melee (`slash`) | `BLADE` | `25` | — | `4f / 6f / 8f` + `10f` CD | — | Hitbox `26×26` (`off 18, -16`) |
+
+### 4. Referência de Balanceamento de Chefes (`bosses.json` — Padrão Wild Bunch)
+* **Benchmark (*Mega Man X* — ex.: Chill Penguin, 32 HP):** 32 tiros simples de X-Buster (`1` dano), 16 tiros nível 2 (`2` dano) ou 11 tiros nível 3 (`3` dano), com i-frames do chefe resultando em **45–75 s** de combate com arma base (~15–25 s com fraqueza).
+* **Adaptação para *The Catslinger* (Revólver de 6 tiros sem i-frames punitivos no chefe):**
+  * **Cadência do Revólver:** 1 pente completo (6 tiros × `10` dano = `60` dano) leva `1,70 s` (`50f` disparo + `52f` recarga), preservando o impacto satisfatório de conectar todas as 6 balas (`hurt_invuln_frames = 4`).
+  * **HP Alvo (Wild Bunch — Ozzie):** **`480 HP`** (`48` tiros base / **8 pentes completos** = 4 pentes por Ato), resultando em **~60–90 s** de luta real com esquivas, *Playing Possum* e duelos (e **~25–35 s** ao explorar a fraqueza futura).
 
 ## Abas recomendadas na Planilha (Google Sheets)
 1. `player_movimento`: Velocidades, gravidade, pulo, dash, wall-slide, coyote/buffer.

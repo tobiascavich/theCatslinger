@@ -25,15 +25,31 @@ display_set_gui_size(view_w, view_h);
 gpu_set_texfilter(false);
 alarm[0] = 1; // Centraliza janela no próximo frame (após resize do SO)
 
-// --- Câmera, Shake & Debug ---------------------------------------------------
+// --- Câmera, Shake, Slow-Mo Cinematográfico & Debug --------------------------
 cam_x           = 0;
 cam_y           = 0;
 cam_smooth      = 0.18;
 cam_shake_timer = 0;
 cam_shake_mag   = 0;
-show_debug      = true; // F3 alterna HUD de debug do protótipo
+slowmo_timer    = 0;
+slowmo_flash    = 0;
+show_debug      = false; // F3 alterna HUD de debug / ajuda
 
 screen_shake = function(_frames, _mag) {
     cam_shake_timer = max(cam_shake_timer, _frames);
     cam_shake_mag   = max(cam_shake_mag, _mag);
+};
+
+/// Ativa câmera lenta dramática por _frames ticks de jogo em _fps (restaura automaticamente).
+trigger_slowmo = function(_frames, _fps = 20, _flash = 0.45) {
+    var _base_fps = max(1, global.cfg.meta.target_fps);
+    slowmo_timer  = max(slowmo_timer, _frames);
+    slowmo_flash  = max(slowmo_flash, _flash);
+    game_set_speed(clamp(_fps, 8, _base_fps), gamespeed_fps);
+};
+
+reset_slowmo = function() {
+    slowmo_timer = 0;
+    slowmo_flash = 0;
+    game_set_speed(global.cfg.meta.target_fps, gamespeed_fps);
 };

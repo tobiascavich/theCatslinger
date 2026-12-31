@@ -21,16 +21,10 @@ if (is_explosive) {
     }
     x += vx;
 
-    // Movimento Y — quica uma vez no chão e detona na segunda ou ao acabar o pavio
+    // Movimento Y — detona imediatamente ao atingir o chão (explosão AOE cobre alvos próximos)
     if (place_meeting(x, y + vy, solids)) {
-        if (!bounced && vy > 0) {
-            bounced = true;
-            vy = -vy * 0.42;
-            vx *= 0.72;
-        } else {
-            detonate();
-            exit;
-        }
+        detonate();
+        exit;
     } else {
         y += vy;
     }
